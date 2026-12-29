@@ -1,0 +1,30 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.10.1' }
+}
+apply plugin: 'com.android.application'
+repositories { google(); mavenCentral() }
+android {
+    namespace "app.myexpenses"
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId "app.myexpenses"
+        minSdk 24
+        targetSdk 36
+        versionCode 4
+        versionName "1.2"
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['java']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+            jniLibs.srcDirs = ['jniLibs']
+        }
+    }
+    packagingOptions { jniLibs { useLegacyPackaging true; keepDebugSymbols += ['**/libexpenses.so'] } }
+    lint { checkReleaseBuilds false }
+}
+dependencies { implementation 'com.google.android.gms:play-services-auth:22.0.0' }
