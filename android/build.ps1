@@ -21,7 +21,14 @@ foreach ($target in $targets.Keys) {
     $key='CARGO_TARGET_'+$target.ToUpper().Replace('-','_')+'_LINKER'
     Set-Item "Env:$key" "$toolchain\${triple}24-clang.cmd"
 }
-$env:RUSTFLAGS='-C link-arg=-Wl,-z,max-page-size=16384'
+# Keep local paths out of Rust diagnostics embedded in the shipped libraries.
+# Cargo's encoded form keeps paths containing spaces together as one argument.
+$env:CARGO_ENCODED_RUSTFLAGS=@(
+    '-C','link-arg=-Wl,-z,max-page-size=16384',
+    "--remap-path-prefix=$env:USERPROFILE=/build",
+    "--remap-path-prefix=$env:CARGO_HOME=/cargo",
+    "--remap-path-prefix=$project=/app"
+) -join [char]31
 cargo build --manifest-path "$project\Cargo.toml" --locked --release --target aarch64-linux-android --target armv7-linux-androideabi --target x86_64-linux-android
 Assert-Success
 
