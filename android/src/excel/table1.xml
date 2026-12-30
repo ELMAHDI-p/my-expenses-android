@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="1" name="Journal" displayName="Journal" ref="A5:D{last}" totalsRowShown="0">
+    <autoFilter ref="A5:D{last}"/><tableColumns count="4"><tableColumn id="1" name="Date"/><tableColumn id="2" name="Category"/><tableColumn id="3" name="Description"/><tableColumn id="4" name="Amount"/></tableColumns>
+    <tableStyleInfo name="TableStyleLight1" showFirstColumn="0" showLastColumn="0" showRowStripes="0" showColumnStripes="0"/></table>

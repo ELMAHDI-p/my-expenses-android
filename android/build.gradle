@@ -12,13 +12,13 @@ android {
         applicationId "app.myexpenses"
         minSdk 24
         targetSdk 36
-        versionCode 4
-        versionName "1.2"
+        versionCode 10
+        versionName "2.5"
     }
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'
-            java.srcDirs = ['java']
+            java.srcDirs = []
             res.srcDirs = ['res']
             assets.srcDirs = ['assets']
             jniLibs.srcDirs = ['jniLibs']
@@ -27,4 +27,4 @@ android {
     packagingOptions { jniLibs { useLegacyPackaging true; keepDebugSymbols += ['**/libexpenses.so'] } }
     lint { checkReleaseBuilds false }
 }
-dependencies { implementation 'com.google.android.gms:play-services-auth:22.0.0' }
+dependencies { implementation files('activity.jar'); implementation 'androidx.core:core:1.8.0'; implementation 'com.google.android.gms:play-services-auth:22.0.0' }

@@ -1,0 +1,339 @@
+use crate::Result;
+use chrono::{Datelike, NaiveDate};
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::{HashMap, HashSet},
+    fs::{self, File},
+    io::{Read, Write},
+    path::Path,
+    time::{SystemTime, UNIX_EPOCH},
+};
+pub type Day = NaiveDate;
+pub type Money = i128;
+pub const LIMIT: usize = 16 * 1024 * 1024;
+pub const COLORS: [&str; 12] = [
+    "#1F6F6B", "#E9A23B", "#6BAA75", "#D96C4F", "#4C78A8", "#8E6BBF", "#A0A7A7", "#C9B037",
+    "#B5527C", "#2A9D8F", "#E76F51", "#7B8CDE",
+];
+pub fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
+}
+pub fn month(date: Day) -> Day {
+    date.with_day(1).unwrap()
+}
+pub fn shift(date: Day, n: i32) -> Day {
+    month(date)
+        .checked_add_months(chrono::Months::new(n.max(0) as u32))
+        .and_then(|d| d.checked_sub_months(chrono::Months::new((-n).max(0) as u32)))
+        .filter(|d| (100..=9999).contains(&d.year()))
+        .unwrap_or(month(date))
+}
+pub fn days(d: Day) -> u32 {
+    (28..=31).rev().find(|x| d.with_day(*x).is_some()).unwrap()
+}
+pub fn elapsed_days(m: Day, today: Day) -> u32 {
+    match month(m).cmp(&month(today)) {
+        std::cmp::Ordering::Equal => today.day(),
+        std::cmp::Ordering::Greater => 1,
+        std::cmp::Ordering::Less => days(m),
+    }
+}
+pub fn cents(n: f64) -> Money {
+    (n * 100.).round() as Money
+}
+pub fn format_amount(n: Money) -> String {
+    let abs = n.abs();
+    let s = if abs % 100 == 0 {
+        format!("{}", abs / 100)
+    } else {
+        format!("{}.{:02}", abs / 100, abs % 100)
+    };
+    if n < 0 {
+        format!("-{s}")
+    } else {
+        s
+    }
+}
+fn default_currency() -> String {
+    "MAD".into()
+}
+pub fn amount(s: &str) -> Result<f64> {
+    let text = s.trim().replace(',', ".");
+    let (whole, frac) = text.split_once('.').unwrap_or((&text, ""));
+    if (whole.is_empty() && frac.is_empty())
+        || frac.len() > 2
+        || !whole
+            .bytes()
+            .chain(frac.bytes())
+            .all(|c| c.is_ascii_digit())
+    {
+        return Err("Use a positive amount with up to two decimal places.".into());
+    }
+    let n = text.parse::<f64>()?;
+    if !valid_amount(n) {
+        return Err("Amount is too large.".into());
+    }
+    Ok(n)
+}
+fn valid_amount(a: f64) -> bool {
+    (0.0..=90_071_992_547_409.9).contains(&a)
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Category {
+    pub id: String,
+    pub name: String,
+    pub color: String,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Entry {
+    pub id: String,
+    pub date: Day,
+    pub cat: String,
+    pub amt: f64,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+impl Entry {
+    pub fn note(&self) -> &str {
+        self.note.as_deref().unwrap_or("")
+    }
+    pub fn value(&self) -> Money {
+        cents(self.amt)
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Book {
+    pub cats: Vec<Category>,
+    pub entries: Vec<Entry>,
+    pub budget: f64,
+    #[serde(default = "default_currency")]
+    pub currency: String,
+    #[serde(default)]
+    pub ts: u64,
+}
+impl Default for Book {
+    fn default() -> Self {
+        let names = [
+            "Bread",
+            "Vegetables",
+            "Fruit",
+            "Meat & fish",
+            "Groceries",
+            "Rent",
+            "Transport",
+            "Phone & internet",
+            "Other",
+        ];
+        Self {
+            cats: names
+                .iter()
+                .enumerate()
+                .map(|(i, n)| Category {
+                    id: format!("c{i}"),
+                    name: n.to_string(),
+                    color: COLORS[i].into(),
+                })
+                .collect(),
+            entries: vec![],
+            budget: 2000.,
+            currency: default_currency(),
+            ts: 0,
+        }
+    }
+}
+pub fn color(s: &str) -> Option<u32> {
+    (s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| u32::from_str_radix(&s[1..], 16).ok())
+        .flatten()
+}
+pub fn total<'a>(items: impl IntoIterator<Item = &'a Entry>) -> Money {
+    items.into_iter().map(Entry::value).sum()
+}
+pub fn unique(prefix: char) -> String {
+    format!(
+        "{prefix}{:x}",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos()
+    )
+}
+impl Book {
+    pub fn unit(&self) -> &str {
+        if self.currency == "MAD" {
+            "DH"
+        } else {
+            &self.currency
+        }
+    }
+    pub fn money(&self, n: Money) -> String {
+        format!("{} {}", format_amount(n), self.unit())
+    }
+    pub fn parse(raw: &str) -> Result<Self> {
+        if raw.len() > LIMIT {
+            return Err("Backup exceeds 16 MB.".into());
+        }
+        let book: Self = serde_json::from_str(raw)?;
+        let mut cats = HashSet::new();
+        let mut ids = HashSet::new();
+        if crate::currency::name(&book.currency).is_none()
+            || !valid_amount(book.budget)
+            || !book.cats.iter().all(|c| {
+                !c.id.is_empty()
+                    && cats.insert(&c.id)
+                    && !c.name.trim().is_empty()
+                    && color(&c.color).is_some()
+            })
+            || !book.entries.iter().all(|e| {
+                !e.id.is_empty()
+                    && ids.insert(&e.id)
+                    && cats.contains(&e.cat)
+                    && (100..=9999).contains(&e.date.year())
+                    && valid_amount(e.amt)
+                    && e.amt > 0.
+            })
+        {
+            return Err("Invalid expense data.".into());
+        }
+        Ok(book)
+    }
+    pub fn category(&self, id: &str) -> &Category {
+        self.cats
+            .iter()
+            .find(|c| c.id == id)
+            .expect("validated category")
+    }
+    pub fn first(&self) -> String {
+        self.cats.first().map(|c| c.id.clone()).unwrap_or_default()
+    }
+    pub fn in_month(&self, m: Day) -> impl Iterator<Item = &Entry> {
+        self.entries
+            .iter()
+            .filter(move |e| month(e.date) == month(m))
+    }
+    pub fn ranks(&self, m: Day) -> Vec<(&Category, usize, Money)> {
+        let mut sums = HashMap::new();
+        for e in self.in_month(m) {
+            let t = sums.entry(&e.cat).or_insert((0, 0));
+            t.0 += 1;
+            t.1 += e.value()
+        }
+        let mut rows: Vec<_> = self
+            .cats
+            .iter()
+            .filter_map(|c| sums.get(&c.id).map(|&(n, a)| (c, n, a)))
+            .collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.2));
+        rows
+    }
+    pub fn trend(&self, m: Day, mode: usize) -> Vec<Money> {
+        if mode == 2 {
+            return (-11..=0)
+                .map(|i| total(self.in_month(shift(m, i))))
+                .collect();
+        }
+        let mut v = vec![0; days(m) as usize];
+        for e in self.in_month(m) {
+            v[e.date.day0() as usize] += e.value()
+        }
+        if mode == 0 {
+            let mut sum = 0;
+            for a in &mut v {
+                sum += *a;
+                *a = sum
+            }
+        }
+        v
+    }
+}
+/// Preserve original bytes for the v1.2 sync digest until an actual edit.
+pub fn read(dir: &Path) -> Result<String> {
+    match File::open(dir.join("expenses.json")) {
+        Ok(f) => {
+            let mut s = String::new();
+            f.take(LIMIT as u64 + 1).read_to_string(&mut s)?;
+            Book::parse(&s)?;
+            Ok(s)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        Err(e) => Err(e.into()),
+    }
+}
+pub fn replace(dir: &Path, expected: &str, next: &str) -> Result {
+    Book::parse(next)?;
+    fs::create_dir_all(dir)?;
+    if read(dir)? != expected {
+        return Err("Records changed. Reopen the app before saving.".into());
+    }
+    let scratch = dir.join("expenses.tmp");
+    let mut file = File::create(&scratch)?;
+    file.write_all(next.as_bytes())?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(scratch, dir.join("expenses.json"))?;
+    Ok(())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const SAMPLE: &str = r##"{"budget":2000,"cats":[{"id":"c1","name":"Légumes","color":"#123ABC"}],"entries":[{"id":"e1","date":"2024-02-29","cat":"c1","amt":45.50,"note":"Market 🥕"}]}"##;
+    #[test]
+    fn legacy_data() {
+        let b = Book::parse(SAMPLE).unwrap();
+        let d = b.entries[0].date;
+        assert_eq!(b.trend(d, 0)[28], 4550);
+        assert_eq!(b.trend(d, 2)[11], 4550);
+        assert_eq!(b.ranks(d)[0].2, 4550);
+        for s in [
+            SAMPLE.replace("2024", "2025"),
+            SAMPLE.replace("45.50", "-1"),
+            SAMPLE.replace("#123ABC", "invalid"),
+            SAMPLE.replacen("c1", "c2", 1),
+        ] {
+            assert!(Book::parse(&s).is_err())
+        }
+        if let Some(file) = std::env::var_os("TEST_BACKUP") {
+            let raw = fs::read_to_string(file).unwrap();
+            let b = Book::parse(&raw).unwrap();
+            assert_eq!(
+                Book::parse(&serde_json::to_string(&b).unwrap())
+                    .unwrap()
+                    .entries
+                    .len(),
+                b.entries.len()
+            )
+        }
+    }
+    #[test]
+    fn protected_writes() {
+        let dir = std::env::temp_dir().join(unique('t'));
+        replace(&dir, "", SAMPLE).unwrap();
+        assert!(replace(&dir, SAMPLE, "broken").is_err());
+        assert!(replace(&dir, "", SAMPLE).is_err());
+        assert_eq!(read(&dir).unwrap(), SAMPLE);
+        fs::remove_file(dir.join("expenses.json")).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
+    #[test]
+    fn currency_roundtrip() {
+        let mut b = Book::parse(SAMPLE).unwrap();
+        assert_eq!(b.unit(), "DH");
+        let before = total(&b.entries);
+        b.currency = "USD".into();
+        let json = serde_json::to_string(&b).unwrap();
+        let copy = Book::parse(&json).unwrap();
+        assert_eq!(copy.money(999), "9.99 USD");
+        assert_eq!(total(&copy.entries), before);
+        assert!(Book::parse(&json.replace("USD", "bad")).is_err());
+    }
+    #[test]
+    fn decimal_input() {
+        assert_eq!(cents(amount("0,29").unwrap()), 29);
+        assert!(amount("-20").is_err());
+        assert!(amount("12.345").is_err());
+        assert_eq!(Book::default().money(-350), "-3.50 DH");
+    }
+}

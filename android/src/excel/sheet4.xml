@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+       <sheetPr><tabColor rgb="FF536FB8"/><pageSetUpPr fitToPage="1"/></sheetPr>
+       <dimension ref="A1:N{last}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="75">
+        <pane xSplit="1" ySplit="10" topLeftCell="B11" activePane="bottomRight" state="frozen"/>
+        <selection pane="bottomRight" activeCell="B11" sqref="B11"/>
+       </sheetView></sheetViews>
+       <sheetFormatPr defaultRowHeight="18"/><cols>
+<col min="1" max="1" width="32" customWidth="1"/>
+<col min="2" max="2" width="14.5" customWidth="1"/>
+<col min="3" max="3" width="14.5" customWidth="1"/>
+<col min="4" max="4" width="14.5" customWidth="1"/>
+<col min="5" max="5" width="14.5" customWidth="1"/>
+<col min="6" max="6" width="14.5" customWidth="1"/>
+<col min="7" max="7" width="14.5" customWidth="1"/>
+<col min="8" max="8" width="14.5" customWidth="1"/>
+<col min="9" max="9" width="14.5" customWidth="1"/>
+<col min="10" max="10" width="14.5" customWidth="1"/>
+<col min="11" max="11" width="14.5" customWidth="1"/>
+<col min="12" max="12" width="14.5" customWidth="1"/>
+<col min="13" max="13" width="14.5" customWidth="1"/>
+<col min="14" max="14" width="17" customWidth="1"/></cols>
+       <sheetData>{rows}</sheetData><mergeCells count="3"><mergeCell ref="A1:J1"/><mergeCell ref="K1:N1"/><mergeCell ref="A2:N2"/></mergeCells>
+       <printOptions horizontalCentered="1"/><pageMargins left="0.32" right="0.32" top="0.45" bottom="0.5" header="0.2" footer="0.25"/>
+       <pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/>
+       <headerFooter><oddFooter>&amp;LMy Expenses     /     Monthly&amp;R&amp;P / &amp;N</oddFooter></headerFooter>
+
+      </worksheet>

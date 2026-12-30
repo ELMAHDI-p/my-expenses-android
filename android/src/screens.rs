@@ -1,0 +1,1213 @@
+use crate::{
+    app::{
+        Action::{
+            self, Add, Back, Calendar, Clear, Connect, Create, Custom, Delete, Edit, Export, Fold,
+            Import, More, Move, Next, Open, Order, Palette, Pick, Plus, Privacy, Rank, Remove,
+            Resolve, Search, Select, Skip, Sort, Sync, Tab, Today, Trend, Undo,
+        },
+        App,
+        Page::*,
+    },
+    model::*,
+    platform::Obj,
+    view::*,
+    Result,
+};
+use crate::{art, motion::Motion};
+use chrono::{Datelike, Duration};
+use std::collections::{BTreeMap, HashSet};
+const MONTH: i32 = 130;
+const CAL_GRID: i32 = 131;
+const HISTORY_TOTAL: i32 = 132;
+const RESULTS: i32 = 133;
+const RANKS: i32 = 134;
+const METER: i32 = 135;
+const METRIC: i32 = 136; // Four consecutive values
+const BALANCE_TITLE: i32 = 140;
+impl<'e, 'l> Ui<'e, 'l> {
+    pub fn header(&self, p: &Obj, s: &App) -> Result {
+        if s.page == Welcome {
+            return Ok(());
+        }
+        let head = self.col(p, FILL)?;
+        self.int(&head, "setBackgroundColor", argb(self.card))?;
+        self.pad(&head, 10, 4)?;
+        let r = self.row(&head)?;
+        if s.page != Main {
+            self.button(&r, "‹  Back", Back, WRAP, self.card, self.accent, 16)?;
+            let title = match s.page {
+                Backup => "Backup",
+                Budget => "Monthly budget",
+                Currency => "Choose currency",
+                Categories => "My categories",
+                Color => "Category colour",
+                Dates => "Expense date",
+                Filter => "Filter by category",
+                Restore => "Restore backup",
+                SignOut => "Sign out",
+                Copy => "Offline records",
+                Conflict => "Sync conflict",
+                _ => "",
+            };
+            self.label(&r, title, 19, self.ink, true, FLEX)?;
+            return Ok(());
+        }
+        if self.width >= 350 {
+            let icon = self.widget("android/widget/ImageView")?;
+            let app = self.e.obj(
+                self.a,
+                "getApplicationInfo",
+                "()Landroid/content/pm/ApplicationInfo;",
+                &[],
+            )?;
+            self.int(
+                &icon,
+                "setImageResource",
+                self.e.field(&app, "icon", "I")?.i()?,
+            )?;
+            self.place(&r, &icon, 32, 32, 2)?;
+        }
+        self.label(
+            &r,
+            "My Expenses",
+            if self.width < 365 { 17 } else { 20 },
+            self.ink,
+            true,
+            FLEX,
+        )?;
+        let mode = self.button(&r, "", Action::Appearance, 44, self.card, self.accent, 14)?;
+        self.icon(&mode, art::THEME, self.accent, 22, true)?;
+        self.desc(&mode, "Appearance")?;
+        let badge = self.button(&r, &s.label, Open(Backup), WRAP, self.soft, self.accent, 13)?;
+        self.icon(&badge, art::CLOUD, self.accent, 18, false)?;
+        self.int(&badge, "setId", STATUS)?;
+        if s.undo.is_some() {
+            self.btn(&head, "Undo last deletion", Undo, FILL, false)?;
+        }
+        Ok(())
+    }
+    pub fn nav(&self, p: &Obj, s: &App) -> Result {
+        if s.page != Main {
+            return Ok(());
+        }
+        let bar = self.row(p)?;
+        self.int(&bar, "setBackgroundColor", argb(self.card))?;
+        self.pad(&bar, 7, 4)?;
+        self.e
+            .v(&bar, "setElevation", "(F)V", &[(self.px(5) as f32).into()])?;
+        for (i, (name, path)) in [
+            ("Add expense", art::ADD),
+            ("Dashboard", art::STATS),
+            ("History", art::CLOCK),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let on = s.tab == i;
+            let fg = if on { self.accent } else { self.dim };
+            let tab = self.button(
+                &bar,
+                name,
+                Tab(i),
+                FLEX,
+                if on { self.soft } else { self.card },
+                fg,
+                12,
+            )?;
+            self.icon(&tab, path, fg, 22, true)?;
+            self.e.v(&tab, "setSelected", "(Z)V", &[on.into()])?;
+            if on && matches!(self.motion, Motion::Tab(_)) {
+                self.pop(&tab)?
+            }
+        }
+        Ok(())
+    }
+    pub(crate) fn desc(&self, v: &Obj, s: &str) -> Result {
+        self.e.v(
+            v,
+            "setContentDescription",
+            "(Ljava/lang/CharSequence;)V",
+            &[(&self.e.js(s)?).into()],
+        )
+    }
+    fn status_line(&self, p: &Obj, s: &App) -> Result {
+        let v = self.label(p, &s.detail, 13, self.dim, false, FILL)?;
+        self.int(&v, "setId", DETAIL)
+    }
+    pub fn body(&self, p: &Obj, s: &App) -> Result {
+        match s.page {
+            Welcome => {
+                self.space(p, 15)?;
+                let hero =
+                    self.stack(p, ((self.width.min(680) - 24) * 780 / 900).clamp(214, 405))?;
+                self.scene(&hero, true)?;
+                let c = self.col(p, FILL)?;
+                self.pad(&c, 12, 17)?;
+                self.space(&c, 10)?;
+                self.label(&c, "My Expenses", 35, self.ink, true, FILL)?;
+                self.space(&c, 7)?;
+                self.label(&c,"Track your spending in your preferred currency. Connect Google Drive to keep a private backup and restore it on another phone.",17,self.dim,false,FILL)?;
+                self.space(&c, 23)?;
+                let google = self.btn(&c, "Continue with Google", Connect, FILL, true)?;
+                self.pad(&google, 18, 12)?;
+                self.icon(&google, art::CLOUD, WHITE, 21, false)?;
+                self.space(&c, 5)?;
+                self.btn(&c, "Skip for now", Skip, FILL, false)?;
+                let status = self.label(
+                    &c,
+                    if s.detail == "Saved on this phone" {
+                        ""
+                    } else {
+                        &s.detail
+                    },
+                    13,
+                    self.dim,
+                    false,
+                    FILL,
+                )?;
+                self.int(&status, "setId", DETAIL)?;
+                self.button(
+                    &c,
+                    "Privacy policy",
+                    Privacy,
+                    FILL,
+                    self.bg,
+                    self.accent,
+                    14,
+                )?;
+                if self.motion.entry() {
+                    self.reveal(&c, 160)?;
+                }
+            }
+            Main => match s.tab {
+                0 => self.entry(p, s)?,
+                1 => self.dashboard(p, s)?,
+                _ => self.history(p, s)?,
+            },
+            Dates => {
+                let c = self.card(p, self.card)?;
+                self.month_control(&c, s.picker)?;
+                self.calendar_shell(&c)?;
+                let r = self.row(&c)?;
+                self.btn(&r, "Yesterday", Today(-1), FLEX, false)?;
+                self.btn(&r, "Today", Today(0), FLEX, true)?;
+            }
+            Budget => {
+                let c = self.card(p, self.card)?;
+                self.title(&c, "Monthly limit")?;
+                let r = self.row(&c)?;
+                self.field(&r, EDIT, "0.00", &s.edit, true, FLEX)?;
+                self.button(
+                    &r,
+                    "Clear",
+                    Action::ClearAmount,
+                    WRAP,
+                    self.soft,
+                    self.red,
+                    14,
+                )?;
+                self.space(&c, 12)?;
+                self.title(&c, "Currency")?;
+                let unit = crate::currency::name(&s.currency).unwrap_or_default();
+                let button = self.btn(
+                    &c,
+                    &format!("{}   ·   {unit}    ▾", s.currency),
+                    Open(Currency),
+                    FILL,
+                    false,
+                )?;
+                self.desc(&button, "Change currency")?;
+                self.info(&c,"One budget and currency apply to all months. Changing currency keeps the same numbers without conversion.")?;
+                self.space(&c, 12)?;
+                self.btn(&c, "Save budget", Action::Budget, FILL, true)?;
+            }
+            Currency => {
+                let c = self.card(p, self.card)?;
+                let r = self.row(&c)?;
+                self.field(&r, QUERY, "Code or name", &s.unit_query, false, FLEX)?;
+                self.btn(&r, "Search", Action::FindUnit, WRAP, true)?;
+                let choices = crate::currency::choices(&s.unit_query);
+                if choices.is_empty() {
+                    self.info(&c, "No matches. Try a currency code like EUR.")?;
+                }
+                for (i, &(code, name)) in choices.iter().take(s.unit_count).enumerate() {
+                    self.e.frame(|| {
+                        if i == 2 && s.unit_query.trim().is_empty() {
+                            self.space(&c, 8)?;
+                            self.info(&c, "All other currencies")?;
+                        }
+                        let selected = code == s.currency;
+                        let row = self.row(&c)?;
+                        self.shape(&row, if selected { self.soft } else { self.card }, 12, None)?;
+                        self.pad(&row, 8, 9)?;
+                        self.label(&row, code, 15, self.accent, true, 54)?;
+                        self.label(&row, name, 15, self.ink, false, FLEX)?;
+                        if selected {
+                            self.label(&row, "✓", 18, self.accent, true, WRAP)?;
+                        }
+                        self.action(&row, Action::ChooseUnit(code))?;
+                        self.desc(&row, &format!("{code} · {name}"))?;
+                        self.e.v(&row, "setSelected", "(Z)V", &[selected.into()])
+                    })?;
+                }
+                if choices.len() > s.unit_count {
+                    self.btn(&c, "Show more currencies", Action::MoreUnits, FILL, false)?;
+                }
+            }
+            Categories | Filter => {
+                let c = self.card(p, self.card)?;
+                if s.page == Categories {
+                    self.field(&c, EDIT, "New category", &s.edit, false, FILL)?;
+                    self.btn(&c, "Create category", Create, FILL, true)?;
+                    self.info(
+                        &c,
+                        "Tap a colour to change it. Only unused categories can be deleted.",
+                    )?;
+                } else {
+                    self.btn(
+                        &c,
+                        "All categories",
+                        Action::Filter(String::new()),
+                        FILL,
+                        s.filter.is_empty(),
+                    )?;
+                }
+                for cat in &s.book.cats {
+                    self.e.frame(|| {
+                        if s.page == Categories {
+                            let r = self.row(&c)?;
+                            let button = self.button(
+                                &r,
+                                "●",
+                                Edit(cat.id.clone()),
+                                45,
+                                self.bg,
+                                color(&cat.color).unwrap(),
+                                26,
+                            )?;
+                            self.desc(&button, &format!("Colour for {}", cat.name))?;
+                            self.label(&r, &cat.name, 16, self.ink, true, FLEX)?;
+                            let remove = self.button(
+                                &r,
+                                "×",
+                                Remove(cat.id.clone()),
+                                43,
+                                self.card,
+                                self.red,
+                                21,
+                            )?;
+                            self.desc(&remove, &format!("Delete {}", cat.name))?;
+                        } else {
+                            self.btn(
+                                &c,
+                                &cat.name,
+                                Action::Filter(cat.id.clone()),
+                                FILL,
+                                s.filter == cat.id,
+                            )?;
+                        }
+                        Ok(())
+                    })?
+                }
+            }
+            Color => {
+                let c = self.card(p, self.card)?;
+                self.title(&c, &s.book.category(&s.editing).name)?;
+                self.info(&c, "Drag to choose a shade and hue.")?;
+                self.color_picker(&c, s.picker_color)?;
+                let r = self.row(&c)?;
+                let preview = self.widget("android/view/View")?;
+                self.int(&preview, "setId", SAMPLE_COLOR)?;
+                self.shape(&preview, s.picker_color.rgb(), 14, Some(self.line))?;
+                self.place(&r, &preview, 54, 44, 2)?;
+                self.field(&r, EDIT, "#7659EE", &s.edit, false, FLEX)?;
+                self.btn(&c, "Apply colour", Custom, FILL, true)?;
+                self.space(&c, 10)?;
+                self.info(&c, "Quick colours")?;
+                for chunk in COLORS.chunks(4) {
+                    let r = self.row(&c)?;
+                    for hex in chunk {
+                        let v = self.button(
+                            &r,
+                            "",
+                            Action::Color(hex.to_string()),
+                            FLEX,
+                            color(hex).unwrap(),
+                            WHITE,
+                            16,
+                        )?;
+                        self.desc(&v, hex)?;
+                    }
+                }
+            }
+            Backup => {
+                let c = self.card(p, self.card)?;
+                self.title(&c, "Google Drive")?;
+                if !s.email.is_empty() {
+                    self.label(&c, &s.email, 15, self.accent, true, FILL)?;
+                }
+                self.info(&c,"Connect the same Google account on another phone to restore your expenses, categories and budget.")?;
+                self.status_line(&c, s)?;
+                self.space(&c, 9)?;
+                if s.email.is_empty() {
+                    self.btn(&c, "Connect Google account", Connect, FILL, true)?;
+                } else {
+                    self.btn(&c, "Sync now", Sync, FILL, true)?;
+                    self.btn(&c, "Sign out", Open(SignOut), FILL, false)?;
+                }
+                let c = self.card(p, self.card)?;
+                self.title(&c, "Local backup")?;
+                self.info(
+                    &c,
+                    "Keep exported files private. They contain your amounts and notes.",
+                )?;
+                self.btn(&c, "Save JSON backup", Export("json"), FILL, false)?;
+                self.btn(&c, "Restore backup", Import, FILL, false)?;
+                self.button(p, "Privacy policy", Privacy, FILL, self.bg, self.accent, 14)?;
+            }
+            Restore | SignOut | Copy | Conflict => {
+                let c = self.card(p, self.card)?;
+                match s.page {
+                    Restore => {
+                        self.title(&c, "Replace your records?")?;
+                        self.info(&c,&format!("This backup contains {} expenses. It replaces this profile’s expenses, budget and categories. If connected, it will sync to Drive.",s.restore.as_ref().map_or(0,|r|r.entries.len())))?;
+                        self.btn(&c, "Replace and restore", Action::Restore, FILL, true)?;
+                    }
+                    SignOut => {
+                        self.title(&c, "Sign out of My Expenses?")?;
+                        self.info(&c,"This stops sync. Unsynced changes may only be on this phone. Your account’s local copy stays separate from your offline records.")?;
+                        self.btn(&c, "Sign out", Action::SignOut, FILL, true)?;
+                    }
+                    Copy => {
+                        self.title(&c, "Back up your offline records?")?;
+                        self.info(&c, &s.comparison)?;
+                        self.btn(&c, "Copy and sync", Action::Copy(true), FILL, true)?;
+                        self.btn(&c, "Start empty", Action::Copy(false), FILL, false)?;
+                    }
+                    _ => {
+                        self.title(&c, "Choose the copy to keep")?;
+                        self.info(&c, &s.comparison)?;
+                        self.btn(&c, "Use this phone", Resolve(true), FILL, true)?;
+                        if s.has_cloud() {
+                            self.btn(&c, "Use Drive", Resolve(false), FILL, false)?;
+                        }
+                    }
+                }
+                self.btn(&c, "Cancel", Back, FILL, false)?;
+            }
+        }
+        Ok(())
+    }
+    fn month_control(&self, p: &Obj, m: Day) -> Result {
+        let r = self.row(p)?;
+        let prev = self.button(&r, "‹", Move(-1), 46, self.bg, self.accent, 24)?;
+        self.desc(&prev, "Previous month")?;
+        let text = self.label(&r, &m.format("%B %Y").to_string(), 18, self.ink, true, FLEX)?;
+        self.int(&text, "setGravity", 17)?;
+        self.int(&text, "setId", MONTH)?;
+        let next = self.button(&r, "›", Move(1), 46, self.bg, self.accent, 24)?;
+        self.desc(&next, "Next month")?;
+        Ok(())
+    }
+    fn region(&self, parent: &Obj, id: i32) -> Result {
+        let col = self.col(parent, FILL)?;
+        self.int(&col, "setId", id)
+    }
+    fn replace_region(&self, root: &Obj, id: i32) -> Result<Obj<'l>> {
+        let region = find(self.e, root, id)?;
+        self.e.v(&region, "removeAllViews", "()V", &[])?;
+        Ok(region)
+    }
+    fn monthly_text(&self, root: &Obj, id: i32, text: &str) -> Result {
+        let v = find(self.e, root, id)?;
+        let old = self
+            .e
+            .obj(&v, "getText", "()Ljava/lang/CharSequence;", &[])?;
+        if self.e.text(&old)? != text {
+            set_text(self.e, &v, text)?;
+            self.month_change(&v)?;
+        }
+        Ok(())
+    }
+    pub fn month_values(&self, root: &Obj, s: &App) -> Result {
+        let picker = s.page == Dates;
+        if !picker && (s.page != Main || s.tab == 0) {
+            return Ok(());
+        }
+        let m = if picker { s.picker } else { s.period };
+        self.monthly_text(root, MONTH, &m.format("%B %Y").to_string())?;
+        if picker || s.tab == 2 && s.calendar {
+            let grid = self.replace_region(root, CAL_GRID)?;
+            self.calendar_grid(&grid, s, m, !picker)?;
+            self.month_change(&grid)?;
+        }
+        if !picker {
+            if s.tab == 1 {
+                self.dashboard_values(root, s)?;
+            } else {
+                self.history_values(root, s)?;
+            }
+        }
+        Ok(())
+    }
+    fn calendar_shell(&self, p: &Obj) -> Result {
+        let row = self.row(p)?;
+        for name in ["M", "T", "W", "T", "F", "S", "S"] {
+            let v = self.label(&row, name, 12, self.dim, true, FLEX)?;
+            self.int(&v, "setGravity", 17)?
+        }
+        self.region(p, CAL_GRID)?;
+        self.info(p, "Darker violet marks higher daily spending.")?;
+        Ok(())
+    }
+    fn calendar_grid(&self, p: &Obj, s: &App, m: Day, hist: bool) -> Result {
+        let days_spent = s.book.trend(m, 1);
+        let peak = days_spent.iter().max().copied().unwrap_or(0).max(1);
+        let offset = m.weekday().num_days_from_monday();
+        for wk in 0..(offset + days(m)).div_ceil(7) {
+            self.e.frame(|| {
+                let r = self.row(p)?;
+                for i in 0..7 {
+                    let n = wk * 7 + i + 1;
+                    if n <= offset || n > offset + days(m) {
+                        self.col(&r, FLEX)?;
+                        continue;
+                    }
+                    let d = m.with_day(n - offset).unwrap();
+                    let t = days_spent[d.day0() as usize];
+                    let on = if hist { s.date == Some(d) } else { s.day == d };
+                    let v = self.button(
+                        &r,
+                        &d.day().to_string(),
+                        Pick(d),
+                        FLEX,
+                        if on {
+                            PURPLE
+                        } else if t > 0 {
+                            if t * 3 >= peak * 2 {
+                                0x7862cf
+                            } else if t * 3 >= peak {
+                                0xb2a0fa
+                            } else {
+                                self.soft
+                            }
+                        } else {
+                            self.card
+                        },
+                        if on {
+                            WHITE
+                        } else if t > 0 {
+                            if t * 3 >= peak * 2 {
+                                WHITE
+                            } else if t * 3 >= peak {
+                                0x281854
+                            } else {
+                                self.accent
+                            }
+                        } else {
+                            self.ink
+                        },
+                        13,
+                    )?;
+                    self.desc(&v, &format!("{d} · {}", s.book.money(t)))?;
+                }
+                Ok(())
+            })?
+        }
+        Ok(())
+    }
+    pub fn chip_state(&self, v: &Obj, on: bool) -> Result {
+        self.shape(
+            v,
+            if on { self.soft } else { self.bg },
+            12,
+            on.then_some(self.accent),
+        )?;
+        self.int(
+            v,
+            "setTextColor",
+            argb(if on { self.accent } else { self.ink }),
+        )?;
+        self.e.v(v, "setSelected", "(Z)V", &[on.into()])
+    }
+    fn entry(&self, p: &Obj, s: &App) -> Result {
+        self.space(p, 10)?;
+        self.e.frame(|| {
+            let frame = self.stack(p, WRAP)?;
+            self.scene(&frame, false)?;
+            let c = self.linear(true)?;
+            self.layer(&frame, &c, WRAP)?;
+            self.pad(&c, 16, 11)?;
+            let spent = total(s.book.in_month(month(s.day)));
+            let limit = cents(s.book.budget);
+            let left = limit - spent;
+            let r = self.row(&c)?;
+            let balance = self.label(
+                &r,
+                if left < 0 {
+                    "Over budget"
+                } else {
+                    "Remaining budget"
+                },
+                14,
+                0xf2edff,
+                true,
+                WRAP,
+            )?;
+            self.action(&balance, Open(Budget))?;
+            let edit = self.button(&r, "", Open(Budget), 36, HERO, WHITE, 14)?;
+            self.int(&edit, "setBackgroundColor", 0)?;
+            self.icon(&edit, art::PEN, WHITE, 16, true)?;
+            self.desc(&edit, "Edit budget")?;
+            self.int(&edit, "setMinHeight", self.px(32))?;
+            let amount = self.label(
+                &c,
+                &s.book.money(left.abs()),
+                if left.abs() > 9999999 { 26 } else { 34 },
+                WHITE,
+                true,
+                FILL,
+            )?;
+            if self.motion == Motion::Saved {
+                self.confirmed(&amount)?
+            }
+            self.space(&c, 8)?;
+            let track = self.row(&c)?;
+            let lane = self.col(&track, ((self.width.min(680) - 50) * 54 / 100).max(132))?;
+            self.meter(
+                &lane,
+                spent,
+                limit,
+                if left < 0 { 0xffad9c } else { 0x85f4d7 },
+                0x9385da,
+            )?;
+            let info = self.label(
+                &c,
+                &format!("{} spent of {}", s.book.money(spent), s.book.money(limit)),
+                13,
+                WHITE,
+                true,
+                FILL,
+            )?;
+            self.desc(&info, "Monthly budget used")?;
+            Ok(())
+        })?;
+        let c = self.card(p, self.card)?;
+        let r = self.row(&c)?;
+        if self.motion == Motion::Saved {
+            let slot = self.widget("android/widget/FrameLayout")?;
+            self.place(&r, &slot, FLEX, WRAP, 0)?;
+            let title = self.linear(true)?;
+            self.layer(&slot, &title, WRAP)?;
+            let normal = self.label(&title, "New expense", 18, self.ink, true, FILL)?;
+            let confirmation = self.linear(true)?;
+            self.layer(&slot, &confirmation, WRAP)?;
+            let fg = if self.dark { 0x87eed2 } else { 0x0b765e };
+            let done = self.label(&confirmation, "Saved", 18, fg, true, FILL)?;
+            self.icon(&done, art::CHECK, fg, 22, false)?;
+            self.receipt(&normal, &done)?;
+            self.e.v(
+                &done,
+                "announceForAccessibility",
+                "(Ljava/lang/CharSequence;)V",
+                &[(&self.e.js("Expense added")?).into()],
+            )?;
+        } else {
+            self.label(&r, "New expense", 18, self.ink, true, FLEX)?;
+        }
+        let name = if s.today == s.day {
+            "Today".into()
+        } else {
+            s.day.format("%d %b %Y").to_string()
+        };
+        let date = self.btn(&r, &format!("{name}  ▾"), Open(Dates), WRAP, false)?;
+        self.icon(&date, art::CAL, self.accent, 16, false)?;
+        let r = self.row(&c)?;
+        self.field(&r, AMOUNT, "0.00", &s.amount, true, FLEX)?;
+        let units = self.button(
+            &r,
+            &format!("{} ▾", s.book.unit()),
+            Open(Budget),
+            WRAP,
+            self.card,
+            self.accent,
+            16,
+        )?;
+        self.desc(&units, "Budget and currency")?;
+        let r = self.row(&c)?;
+        for v in [5, 10, 20, 50] {
+            self.button(
+                &r,
+                &format!("+{v}"),
+                Plus(v),
+                FLEX,
+                self.soft,
+                self.accent,
+                15,
+            )?;
+        }
+        self.button(
+            &r,
+            "Clear",
+            Action::ClearAmount,
+            FLEX,
+            self.soft,
+            self.red,
+            13,
+        )?;
+        let r = self.row(&c)?;
+        self.label(&r, "Category", 15, self.ink, true, FLEX)?;
+        self.button(
+            &r,
+            "Manage",
+            Open(Categories),
+            WRAP,
+            self.card,
+            self.accent,
+            14,
+        )?;
+        let mut cats: Vec<_> = s.book.cats.iter().collect();
+        if !s.more && cats.len() > 9 {
+            cats.truncate(9);
+            if !cats.iter().any(|c| c.id == s.selected) {
+                cats[8] = s.book.category(&s.selected)
+            }
+        }
+        let cols = if self.width < 345 { 2 } else { 3 };
+        for chunk in cats.chunks(cols) {
+            self.e.frame(|| {
+                let r = self.row(&c)?;
+                for cat in chunk {
+                    let v = self.button(
+                        &r,
+                        &cat.name,
+                        Select(cat.id.clone()),
+                        FLEX,
+                        self.bg,
+                        self.ink,
+                        if cat.name.chars().count() > 13 {
+                            11
+                        } else {
+                            13
+                        },
+                    )?;
+                    self.chip_state(&v, s.selected == cat.id)?;
+                    let base = color(&cat.color).unwrap();
+                    let tint = if self.dark {
+                        ((base & 0xfefefe) >> 1) + 0x7f7f7f
+                    } else {
+                        base
+                    };
+                    self.icon(&v, art::symbol(cat), tint, 23, true)?;
+                    if self.motion == Motion::Reveal && s.more {
+                        self.reveal(&v, 0)?;
+                    }
+                }
+                for _ in chunk.len()..cols {
+                    self.col(&r, FLEX)?;
+                }
+                Ok(())
+            })?
+        }
+        if s.book.cats.len() > 9 {
+            self.btn(
+                &c,
+                if s.more {
+                    "Show less"
+                } else {
+                    "All categories"
+                },
+                More,
+                FILL,
+                false,
+            )?;
+        }
+        self.space(&c, 7)?;
+        self.field(&c, NOTE, "Note (optional)", &s.note, false, FILL)?;
+        self.space(&c, 4)?;
+        let save = self.btn(&c, "Add expense", Add, FILL, true)?;
+        self.desc(&save, "Save expense")?;
+        if self.motion == Motion::Saved {
+            self.pop(&save)?;
+        }
+        self.e.frame(|| {
+            let c = self.card(p, self.card)?;
+            let entries: Vec<_> = s
+                .book
+                .entries
+                .iter()
+                .rev()
+                .filter(|x| x.date == s.day)
+                .collect();
+            self.title(
+                &c,
+                &format!(
+                    "{}  ·  {}",
+                    s.day.format("%a, %d %b"),
+                    s.book.money(total(entries.iter().copied()))
+                ),
+            )?;
+            let r = self.row(&c)?;
+            let monday = s.day - Duration::days(s.day.weekday().num_days_from_monday() as i64);
+            for n in 0..7 {
+                let d = monday + Duration::days(n);
+                if (100..=9999).contains(&d.year()) {
+                    self.button(
+                        &r,
+                        &format!(
+                            "{}\n{}",
+                            ["M", "T", "W", "T", "F", "S", "S"][n as usize],
+                            d.day()
+                        ),
+                        Pick(d),
+                        FLEX,
+                        if d == s.day { PURPLE } else { self.bg },
+                        if d == s.day { WHITE } else { self.ink },
+                        12,
+                    )?;
+                }
+            }
+            if entries.is_empty() {
+                self.info(&c, "No expenses on this day.")?
+            }
+            for x in entries.iter().take(60) {
+                self.item(&c, s, x)?
+            }
+            if entries.len() > 60 {
+                self.btn(&c, "View full history", Tab(2), FILL, false)?;
+            }
+            Ok(())
+        })
+    }
+    fn item(&self, p: &Obj, s: &App, x: &Entry) -> Result {
+        self.e.frame(|| {
+            let cat = s.book.category(&x.cat);
+            let r = self.row(p)?;
+            let glyph = self.label(&r, "", 14, self.dim, true, 38)?;
+            self.icon(
+                &glyph,
+                art::symbol(cat),
+                color(&cat.color).unwrap(),
+                22,
+                true,
+            )?;
+            let col = self.col(&r, FLEX)?;
+            self.label(&col, &cat.name, 15, self.ink, true, FILL)?;
+            if !x.note().is_empty() {
+                self.label(&col, x.note(), 13, self.dim, false, FILL)?;
+            }
+            self.label(&r, &s.book.money(x.value()), 15, self.ink, true, WRAP)?;
+            let v = self.button(&r, "", Delete(x.id.clone()), 43, self.card, self.dim, 14)?;
+            self.icon(&v, art::BIN, self.dim, 18, true)?;
+            self.desc(&v, &format!("Delete {} expense", cat.name))?;
+            Ok(())
+        })
+    }
+    fn meter(&self, p: &Obj, value: Money, max: Money, fg: u32, bg: u32) -> Result {
+        let r = self.row(p)?;
+        self.pad(&r, 2, 6)?;
+        let frac = (value as f32 / max.max(1) as f32).clamp(0., 1.);
+        for (f, c) in [(frac, fg), (1. - frac, bg)] {
+            if f > 0. {
+                let v = self.widget("android/view/View")?;
+                self.shape(&v, c, 5, None)?;
+                if c == fg
+                    && (self.motion.entry()
+                        || self.motion == Motion::Saved
+                        || self.motion == Motion::Chart)
+                {
+                    self.grow(&v, false)?;
+                }
+                let lp = self.e.make(
+                    "android/widget/LinearLayout$LayoutParams",
+                    "(IIF)V",
+                    &[0.into(), self.px(7).into(), f.into()],
+                )?;
+                self.e.v(
+                    &r,
+                    "addView",
+                    "(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V",
+                    &[(&v).into(), (&lp).into()],
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    fn period_head(&self, p: &Obj, s: &App) -> Result {
+        self.month_control(p, s.period)?;
+        let r = self.row(p)?;
+        self.button(
+            &r,
+            "↓   PDF  ·  Month",
+            Export("pdf"),
+            FLEX,
+            self.card,
+            self.accent,
+            14,
+        )?;
+        self.button(
+            &r,
+            "↓   Excel  ·  All",
+            Export("xlsx"),
+            FLEX,
+            self.card,
+            self.accent,
+            14,
+        )?;
+        Ok(())
+    }
+    fn history(&self, p: &Obj, s: &App) -> Result {
+        self.period_head(p, s)?;
+        self.space(p, 10)?;
+        self.e.frame(|| {
+            let frame = self.stack(p, WRAP)?;
+            self.scene(&frame, false)?;
+            let panel = self.linear(true)?;
+            self.layer(&frame, &panel, WRAP)?;
+            self.pad(&panel, 15, 16)?;
+            self.label(&panel, "Monthly total", 15, 0xeeeaff, true, FILL)?;
+            let value = self.label(&panel, "", 30, WHITE, true, FILL)?;
+            self.int(&value, "setId", HISTORY_TOTAL)?;
+            self.space(&panel, 8)?;
+            let r = self.row(&panel)?;
+            let cal = self.button(
+                &r,
+                "Calendar",
+                Calendar,
+                WRAP,
+                if s.calendar { WHITE } else { 0x352575 },
+                if s.calendar { PURPLE } else { WHITE },
+                14,
+            )?;
+            self.icon(
+                &cal,
+                art::CAL,
+                if s.calendar { PURPLE } else { WHITE },
+                18,
+                false,
+            )?;
+            Ok(())
+        })?;
+        if s.calendar {
+            let calendar = self.card(p, self.card)?;
+            self.e.frame(|| self.calendar_shell(&calendar))?;
+            if self.motion == Motion::Reveal {
+                self.reveal(&calendar, 0)?;
+            }
+        }
+        let c = self.card(p, self.card)?;
+        let r = self.row(&c)?;
+        self.field(&r, QUERY, "Search expenses", &s.query, false, FLEX)?;
+        self.btn(&r, "Search", Search, WRAP, true)?;
+        let r = self.row(&c)?;
+        let filter = if s.filter.is_empty() {
+            "All categories"
+        } else {
+            &s.book.category(&s.filter).name
+        };
+        self.btn(&r, &format!("{filter}  ▾"), Open(Filter), FLEX, false)?;
+        self.btn(
+            &r,
+            if s.ascending {
+                "Oldest ↑"
+            } else {
+                "Newest ↓"
+            },
+            Order,
+            WRAP,
+            false,
+        )?;
+        self.region(&c, RESULTS)
+    }
+    fn history_values(&self, root: &Obj, s: &App) -> Result {
+        let all: Vec<_> = s.book.in_month(s.period).collect();
+        let dates = all.iter().map(|x| x.date).collect::<HashSet<_>>().len();
+        self.monthly_text(
+            root,
+            HISTORY_TOTAL,
+            &s.book.money(total(all.iter().copied())),
+        )?;
+        let c = self.replace_region(root, RESULTS)?;
+        self.month_change(&c)?;
+        let term = s.query.trim().to_lowercase().replace(',', ".");
+        let mut groups = BTreeMap::<Day, Vec<&Entry>>::new();
+        let mut sum = 0;
+        let mut count = 0;
+        for x in all {
+            if (!s.filter.is_empty() && x.cat != s.filter) || s.date.is_some_and(|d| x.date != d) {
+                continue;
+            }
+            if !term.is_empty()
+                && !format!(
+                    "{} {} {} {:.2}",
+                    s.book.category(&x.cat).name,
+                    x.note(),
+                    s.book.money(x.value()),
+                    x.amt
+                )
+                .to_lowercase()
+                .replace(',', ".")
+                .contains(&term)
+            {
+                continue;
+            }
+            groups.entry(x.date).or_default().push(x);
+            sum += x.value();
+            count += 1
+        }
+        let filtered = !s.filter.is_empty() || !term.is_empty() || s.date.is_some();
+        let r = self.row(&c)?;
+        if filtered {
+            self.label(
+                &r,
+                &format!("{count} results  ·  {}", s.book.money(sum)),
+                14,
+                self.ink,
+                true,
+                FLEX,
+            )?;
+            self.btn(&r, "Clear filters", Clear, WRAP, false)?;
+            self.info(&c, "Exports include unfiltered records.")?
+        } else {
+            self.label(
+                &r,
+                &format!("{} expenses in {dates} days", count),
+                14,
+                self.dim,
+                true,
+                FLEX,
+            )?;
+            if dates > 1 {
+                self.button(
+                    &r,
+                    if s.folded.len() == dates {
+                        "Expand all"
+                    } else {
+                        "Collapse all"
+                    },
+                    Fold(None),
+                    WRAP,
+                    self.card,
+                    self.accent,
+                    14,
+                )?;
+            }
+        }
+        if count == 0 {
+            self.info(&c, "No matching expenses.")?
+        }
+        let mut groups = groups.into_iter().collect::<Vec<_>>();
+        if !s.ascending {
+            groups.reverse()
+        }
+        let mut shown = 0;
+        for (d, items) in groups {
+            let closed = s.folded.contains(&d);
+            self.e.frame(|| {
+                let r = self.row(&c)?;
+                self.shape(&r, self.bg, 11, None)?;
+                self.pad(&r, 6, 10)?;
+                self.label(
+                    &r,
+                    &d.format("%a, %d %B").to_string(),
+                    14,
+                    self.ink,
+                    true,
+                    FLEX,
+                )?;
+                self.label(
+                    &r,
+                    &format!(
+                        "{}  {}",
+                        s.book.money(total(items.iter().copied())),
+                        if closed { "›" } else { "⌄" }
+                    ),
+                    14,
+                    self.accent,
+                    true,
+                    WRAP,
+                )?;
+                self.action(&r, Fold(Some(d)))
+            })?;
+            if closed {
+                continue;
+            }
+            for x in items {
+                if shown == s.limit {
+                    self.btn(&c, "Show more", Next, FILL, false)?;
+                    return Ok(());
+                }
+                self.item(&c, s, x)?;
+                shown += 1
+            }
+        }
+        Ok(())
+    }
+    fn dashboard(&self, p: &Obj, s: &App) -> Result {
+        self.period_head(p, s)?;
+        let c = self.card(p, self.card)?;
+        for (row, names) in [
+            ["Monthly total", "Daily average"],
+            ["Top category", "Remaining"],
+        ]
+        .iter()
+        .enumerate()
+        {
+            let r = self.row(&c)?;
+            for (col, name) in names.iter().enumerate() {
+                let cell = self.col(&r, FLEX)?;
+                let title = self.label(&cell, name, 14, self.dim, false, FILL)?;
+                let i = (row * 2 + col) as i32;
+                if i == 3 {
+                    self.int(&title, "setId", BALANCE_TITLE)?;
+                }
+                let val = self.label(
+                    &cell,
+                    "",
+                    19,
+                    if i == 0 { self.accent } else { self.ink },
+                    true,
+                    FILL,
+                )?;
+                self.int(&val, "setId", METRIC + i)?;
+            }
+            self.space(&c, 6)?;
+        }
+        self.region(&c, METER)?;
+        self.e.frame(|| {
+            let c = self.card(p, self.card)?;
+            self.title(&c, "Spending trend")?;
+            let r = self.row(&c)?;
+            for (i, name) in ["Cumulative", "Daily", "12 months"].iter().enumerate() {
+                let active = s.trend == i;
+                self.button(
+                    &r,
+                    name,
+                    Trend(i),
+                    FLEX,
+                    if active { PURPLE } else { self.soft },
+                    if active { WHITE } else { self.accent },
+                    if self.width < 365 { 11 } else { 13 },
+                )?;
+            }
+            self.space(&c, 5)?;
+            self.chart_controls(&c, s)
+        })?;
+        let c = self.card(p, self.card)?;
+        self.title(&c, "Spending by category")?;
+        let r = self.row(&c)?;
+        self.btn(
+            &r,
+            ["By amount", "By frequency", "By name"][s.sort],
+            Sort,
+            FLEX,
+            false,
+        )?;
+        self.btn(
+            &r,
+            if s.palette {
+                "My colours"
+            } else {
+                "Default colours"
+            },
+            Palette,
+            FLEX,
+            false,
+        )?;
+        self.region(&c, RANKS)
+    }
+    fn dashboard_values(&self, root: &Obj, s: &App) -> Result {
+        let m = s.period;
+        let b = &s.book;
+        let sum = total(b.in_month(m));
+        let left = cents(b.budget) - sum;
+        let mut ranks = b.ranks(m);
+        let elapsed = elapsed_days(m, s.today);
+        let balance = if left < 0 { "Over budget" } else { "Remaining" };
+        self.monthly_text(root, BALANCE_TITLE, balance)?;
+        self.int(
+            &find(self.e, root, METRIC + 3)?,
+            "setTextColor",
+            argb(if left < 0 {
+                self.red
+            } else if self.dark {
+                0x85f4d7
+            } else {
+                0x08715e
+            }),
+        )?;
+        for (i, amount) in [
+            b.money(sum),
+            b.money((sum + elapsed as Money / 2) / elapsed as Money),
+            ranks.first().map_or("—".into(), |r| r.0.name.clone()),
+            b.money(left.abs()),
+        ]
+        .iter()
+        .enumerate()
+        {
+            self.monthly_text(root, METRIC + i as i32, amount)?;
+        }
+        let meter = self.replace_region(root, METER)?;
+        self.meter(&meter, sum, cents(b.budget), self.accent, self.soft)?;
+        self.e.frame(|| self.draw_plot(root, s))?;
+        let c = self.replace_region(root, RANKS)?;
+        self.month_change(&c)?;
+        if ranks.is_empty() {
+            self.info(
+                &c,
+                "Your categories will appear here after you add an expense.",
+            )?;
+        }
+        match s.sort {
+            1 => ranks.sort_by_key(|r| std::cmp::Reverse(r.1)),
+            2 => ranks.sort_by_key(|r| r.0.name.to_lowercase()),
+            _ => {}
+        }
+        if sum > 0 {
+            self.e.frame(|| {
+                let image = self.widget("android/widget/ImageView")?;
+                let bitmap = crate::paint::distribution(self, &ranks, s.palette, sum)?;
+                self.e.v(
+                    &image,
+                    "setImageBitmap",
+                    "(Landroid/graphics/Bitmap;)V",
+                    &[(&bitmap).into()],
+                )?;
+                self.e
+                    .v(&image, "setAdjustViewBounds", "(Z)V", &[true.into()])?;
+                if self.motion == Motion::Chart {
+                    self.pop(&image)?;
+                }
+                self.place(&c, &image, FILL, WRAP, 0)
+            })?
+        }
+        for (i, (cat, n, value)) in ranks.iter().enumerate() {
+            self.e.frame(|| {
+                let panel = self.col(&c, FILL)?;
+                self.pad(&panel, 0, 6)?;
+                let r = self.row(&panel)?;
+                self.label(&r, &cat.name, 15, self.ink, true, FLEX)?;
+                self.label(
+                    &r,
+                    &format!("{}  ›", s.book.money(*value)),
+                    15,
+                    self.accent,
+                    true,
+                    WRAP,
+                )?;
+                let col = crate::paint::shade(cat, i, s.palette);
+                self.meter(&panel, *value, sum, col, self.line)?;
+                self.info(
+                    &panel,
+                    &format!(
+                        "{n} expenses  ·  {:.1}%",
+                        100. * (*value as f64) / sum.max(1) as f64
+                    ),
+                )?;
+                self.action(&panel, Rank(cat.id.clone()))
+            })?
+        }
+        Ok(())
+    }
+}

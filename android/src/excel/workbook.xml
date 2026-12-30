@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews>
+    <sheets>
+<sheet name="Summary" sheetId="1" r:id="rId1"/>
+<sheet name="Entries" sheetId="2" r:id="rId2"/>
+<sheet name="Daily" sheetId="3" r:id="rId3"/>
+<sheet name="Monthly" sheetId="4" r:id="rId4"/></sheets>
+    <definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'Summary'!$1:$1</definedName><definedName name="_xlnm.Print_Titles" localSheetId="1">'Entries'!$1:$5</definedName><definedName name="_xlnm.Print_Titles" localSheetId="2">'Daily'!$1:$4</definedName><definedName name="_xlnm.Print_Titles" localSheetId="3">'Monthly'!$1:$4</definedName></definedNames>
+    <calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>

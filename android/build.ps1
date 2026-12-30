@@ -38,12 +38,17 @@ if(!$env:ANDROID_HOME){$env:ANDROID_HOME="$cache\sdk"}
 $tools="$env:ANDROID_HOME\build-tools\36.0.0"
 $env:GRADLE_USER_HOME="$cache\gradle-home"
 $gradle=if(Test-Path "$cache\gradle-8.11.1\bin\gradle.bat"){"$cache\gradle-8.11.1\bin\gradle.bat"}else{"gradle.bat"}
-$work="$cache\drive-app"
+$work="$cache\rust-app"
 $base=Split-Path $project -Parent
-New-Item -Force -ItemType Directory -Path "$work\assets" | Out-Null
-Copy-Item -LiteralPath "$base\My Expenses.html" -Destination "$work\assets\index.html"
+New-Item -Force -ItemType Directory -Path "$work\classes" | Out-Null
+rustc --edition=2021 "$project\activity.rs" -o "$work\activity.exe"
+Assert-Success
+& "$work\activity.exe" "$work\classes"
+Assert-Success
+& "$jdk\bin\jar.exe" cf "$work\activity.jar" -C "$work\classes" app/myexpenses/MainActivity.class
+Assert-Success
 Copy-Item -LiteralPath "$project\AndroidManifest.xml","$project\build.gradle","$project\settings.gradle","$project\gradle.properties" -Destination $work -Force
-foreach($folder in @("res","java")){
+foreach($folder in @("res","assets")){
     Copy-Item -LiteralPath "$project\$folder" -Destination $work -Recurse -Force
 }
 foreach($target in $targets.Keys){

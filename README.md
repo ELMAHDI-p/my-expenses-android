@@ -1,28 +1,57 @@
-# My Expenses
+# My Expenses 2.5 for Android
 
-An offline-first Android expense tracker for Moroccan dirhams. Record purchases, organize categories, set a monthly budget and see how much is left. Google Drive sync is optional.
+My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-## Features
+[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v2.5/My-Expenses-2.5.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v2.5) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
-- Start offline or connect a Google account on first launch.
-- Review daily totals, category breakdowns and spending trends over 12 months.
-- Search by category, amount or note.
-- Export PDF reports and Excel workbooks, or save and restore a JSON backup.
-- Follow the system theme or choose light or dark mode.
+## Install or update
 
-## Project layout
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.5 uses version code 10.
 
-| File or directory | Purpose |
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3 or 2.4 without uninstalling it. The GitHub APK uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+
+The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
+
+## Budget and currency
+
+Tap the pencil on the budget card or the unit beside a new amount. Choose a currency, then tap Save budget. The list starts with Moroccan dirham (MAD, displayed as DH) and US dollar (USD). Search by name or code. The unit applies to all months in that profile, including reports and backups. Changing the unit keeps the existing numbers and the app's two-decimal precision. Older backups default to MAD. Older app versions may drop the currency setting when saving.
+
+Clear empties the amount field without deleting a record. To change a category colour, open Manage, tap the coloured dot, drag across the colour field and hue strip, then tap Apply colour. You can also type a hex code or use a quick colour.
+
+## Design and motion
+
+The first launch shows a wallet, dropping coins and a sunrise over the Atlas mountains. On later launches a coin drops into a wallet above the city. The opening animation lasts about 1.9 seconds at normal speed. Tap anywhere to skip. The scene also plays when you reopen a main screen after leaving for the home screen. Dark mode replaces the sun with a crescent. Android controls the duration and can disable motion. The old per-app switch no longer applies.
+
+Tap the moon icon to open Appearance over the current screen. The app blurs the background in memory. Select System, Light or Dark to apply the theme immediately. Tap the close icon, tap outside the panel or press Back to dismiss it. The app keeps unsaved text and your scroll position.
+
+The bottom bar switches between expense entry, the dashboard and history. Selecting a category keeps the keyboard open. A check mark confirms a successful save. The dashboard shows a cumulative curve, daily bars and monthly bars. The dashed red line marks the monthly limit in the cumulative and 12-month charts. Tap or slide horizontally over any trend chart to read a date and amount. The selection stays visible when you lift your finger. The arrows step through the values. Vertical swipes scroll the page. Changing months updates the month, figures, chart and lists in place. History retains the search query and category when changing months and clears the selected day. Sorting and changing colours preserve your scroll position. In History the calendar expands when requested.
+
+## Implementation
+
+All application code is Rust. The Android SDK provides the Activity, native views, drawing APIs, secure HTTP transport and file pickers. Google Play services provides Google account authorization. The application does not include a WebView, JavaScript, HTML, Java or Kotlin source. Gradle packages the Rust libraries, Android resources and external SDKs.
+
+| Location in android | Responsibility |
 | --- | --- |
-| `My Expenses.html` | English interface with embedded styles, icons, scripts and fonts |
-| `android/src` | Rust validation and atomic storage through JNI |
-| `android/java` | Android WebView, document pickers, Google authorization and Drive sync |
-| `android/tests` | Mock Drive tests |
-| `android/build.ps1` | Windows build for arm64-v8a, armeabi-v7a and x86_64 |
+| activity.rs | Generates a small JVM Activity entry class with Android superclass calls and native callbacks |
+| src/app.rs | Lifecycle, user actions, Google consent, sync scheduling and background jobs |
+| src/currency.rs, src/picker.rs | Offline currency catalogue and touch colour selection |
+| src/model.rs | Data model, money, dates, statistics, validation and atomic storage |
+| src/screens.rs, src/view.rs, src/paint.rs | Android screens, accessibility, themes and drawing |
+| src/appearance.rs | Centred theme picker and background blur |
+| src/chart.rs | Trend drawing, touch selection and value labels |
+| src/art.rs, src/motion.rs, src/launch.rs | Vector illustrations, icons and native Android property animations |
+| src/platform.rs | JNI calls into Android and Google Play services |
+| src/drive.rs | Private Drive files, owner validation, conflict checks and mock tests |
+| src/reports.rs | Vector A4 dashboard and paginated expense log |
+| src/excel.rs, src/excel/ | Excel formulas, chart data and the original 1.2 XML layout templates |
+
+The interface and PDF reports use static instances of the DM Sans font from the original application. See res/raw/dm_sans_license.txt for the SIL Open Font License.
+
+The monthly PDF follows the 1.2 dashboard and paginated expense log. Descriptions wrap and continue across pages. The Excel workbook contains Summary, Entries, Daily and Monthly. Change the blue budget in Summary or edit the full history in the Entries table to update the formulas and chart. Both exports use the selected currency.
 
 ## Build on Windows
 
-Use Windows x64 with Visual Studio C++ build tools, Windows SDK, stable Rust MSVC, JDK 17, Android SDK platform 36, build tools 36.0.0, NDK r28c and Gradle 8.11.1. Set `JAVA_HOME`, `ANDROID_HOME` and `ANDROID_NDK_HOME`. Put Gradle and Cargo on PATH, then run these commands at the repository root.
+Install stable Rust MSVC, Visual Studio C++ build tools, Windows SDK, JDK 17, Android SDK platform 36, build tools 36.0.0, NDK r28c and Gradle 8.11.1. Set JAVA_HOME, ANDROID_HOME and ANDROID_NDK_HOME. Put Cargo and Gradle on PATH. Run from the repository root.
 
 ```powershell
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
@@ -30,18 +59,10 @@ cargo test --locked --manifest-path .\android\Cargo.toml
 .\android\build.ps1
 ```
 
-The default build produces an unsigned release APK in the local staging directory. To sign an installable APK, set `EXPENSES_KEYSTORE` to a private keystore path outside the repository and rerun the build. The Android signing tool prompts for passwords locally. Use the same signing certificate to update an existing installation.
+The script builds arm64-v8a, armeabi-v7a and x86_64. It stages output in the local MesDepensesBuild directory. For a signed APK, set EXPENSES_KEYSTORE to your private Android keystore outside the project. The Android signing tool prompts for the password. A Play upload key is separate from the installed app signing key.
 
-For a Play bundle, place [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3) in `%LOCALAPPDATA%\MesDepensesBuild\bundletool-all-1.18.3.jar`. Run `.\android\build.ps1 -Play` with an existing upload key. For a new independent distribution only, add `-CreateUploadKey` once to create a new local upload key. Keep the key and Windows-protected password private.
+## Google Drive and privacy
 
-## Google Drive
+Enable the Drive API and register an Android OAuth client for app.myexpenses and the installed signing certificate. The single scope is drive.appdata. Each installation writes its own private snapshot named my-expenses-v1.json. If the two copies have diverged, use Sync now to review the choices. Export a backup before replacing either copy. Sign out to return to the separate offline profile.
 
-The Android version uses Google Play services and the [Drive app data folder](https://developers.google.com/workspace/drive/api/guides/appdata). Enable the Drive API in your own Cloud project and register an Android OAuth client for the package name and signing certificate. For Play installs use the Play app signing certificate. The standalone HTML can run locally without the native Google integration.
-
-Connect the same Google account on another device after sync finishes. Each installation can store its own backup. Review conflicts before choosing which copy to keep. Off-device exports may contain private notes and amounts. Store them securely.
-
-## Source privacy
-
-This repository contains source files only. The ignore rules allow specific source paths and exclude new files by default. Review any additions before updating the allowlist. Keep personal records, exports, credentials, service configuration, signing materials and release packages outside version control.
-
-The embedded DM Sans and jsPDF distributions retain their original license notices.
+Keep keystores, passwords, records, exported documents and service configuration outside Git. The ignore file allows only reviewed source and resource files. Exported reports and backups contain private records.
