@@ -283,10 +283,7 @@ impl<'e, 'l> Ui<'e, 'l> {
         Ok(())
     }
     pub(crate) fn listener(&self, v: &Obj, id: i32) -> Result {
-        if self.action_base == crate::modal::ACTION_BASE
-            && id != crate::modal::OVERLAY
-            && self.motion_enabled
-        {
+        if id != crate::modal::OVERLAY && self.motion_enabled {
             self.e.frame(|| {
                 let bg = self.e.obj(v, "getBackground", "()Landroid/graphics/drawable/Drawable;", &[])?;
                 if bg.is_null() {

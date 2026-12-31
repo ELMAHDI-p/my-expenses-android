@@ -35,6 +35,7 @@
 !/android/src/screens.rs
 !/android/src/symbols.rs
 !/android/src/view.rs
+!/android/src/feedback.rs
 !/android/src/updates.rs
 !/android/src/alerts.rs
 !/android/AndroidManifest.xml

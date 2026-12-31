@@ -51,7 +51,7 @@ impl Ui<'_, '_> {
         }
         self.animate_property(v, "alpha", &[alpha, 0.], 0, 145, true)
     }
-    fn animate_property(
+    pub(crate) fn animate_property(
         &self,
         v: &Obj,
         key: &str,
@@ -189,11 +189,6 @@ impl Ui<'_, '_> {
             self.tween(v, "alpha", &[0.35, 1.], 0, 185)?;
         }
         Ok(())
-    }
-    pub fn receipt(&self, label: &Obj, done: &Obj) -> Result {
-        self.tween(label, "alpha", &[0., 1.], 1170, 220)?;
-        self.tween(done, "alpha", &[0., 1., 1., 1., 1., 1., 0.], 0, 1190)?;
-        self.pop(done)
     }
     pub fn confirmed(&self, v: &Obj) -> Result {
         self.tween(v, "translationY", &[-(self.px(16) as f32), 0.], 0, 275)?;

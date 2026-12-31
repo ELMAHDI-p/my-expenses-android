@@ -166,6 +166,7 @@ pub struct App {
     due: Option<Instant>,
     snapshot: Option<Snapshot>,
     export: Option<(&'static str, Book, Day)>,
+    report: Option<(&'static str, String, Receiver<bool>)>,
 }
 fn today(e: &Env) -> Result<Day> {
     Ok(e.date(now(), "yyyy-MM-dd")?.parse()?)
@@ -269,6 +270,7 @@ impl App {
             due: None,
             snapshot: None,
             export: None,
+            report: None,
             actions: Vec::new(),
             fixed_actions: 0,
             dialog_actions: Vec::new(),
@@ -327,6 +329,7 @@ impl App {
     }
     fn present<'l>(&mut self, e: &Env<'l>, a: &Obj<'l>, retain: bool, motion: Motion) -> Result {
         if self.page.is_dialog() {
+            crate::feedback::clear(e, a)?;
             let mut ui = Ui::new(e, a, &self.theme)?;
             ui.action_base = modal::ACTION_BASE;
             ui.motion = if ui.motion_enabled {
@@ -358,6 +361,19 @@ impl App {
         };
         self.refresh_plot();
         self.fixed_actions = ui.render(self, scroll)?;
+        if motion == Motion::Saved {
+            if let Some(entry) = self.book.entries.last() {
+                let amount = self.book.money(cents(entry.amt));
+                let name = &self.book.category(&entry.cat).name;
+                if ui
+                    .notice("Expense added", name, Some(&amount), false)
+                    .is_err()
+                {
+                    e.clear();
+                    let _ = e.toast(a, &format!("Expense added · {name} · {amount}"));
+                }
+            }
+        }
         if motion == Motion::Launch && self.page == Page::Main {
             ui.intro()?;
         }
@@ -441,7 +457,7 @@ impl App {
         self.capture(e, a)?;
         if matches!(
             act,
-            Import | Export(_) | Connect | SignOut | Open(Page::SignOut) | Sync
+            Import | Export("json") | Connect | SignOut | Open(Page::SignOut) | Sync
         ) && (self.busy || self.pending.is_some() || self.export.is_some())
         {
             return e.toast(a, "Please wait for the current task.");
@@ -615,7 +631,6 @@ impl App {
                 self.amount = format_amount(old + n * 100);
                 let v = find(e, a, AMOUNT)?;
                 set_text(e, &v, &self.amount)?;
-                Ui::new(e, a, &self.theme)?.pop(&v)?;
                 return e.v(
                     &v,
                     "setSelection",
@@ -665,9 +680,6 @@ impl App {
                 self.undo = None;
                 self.point = None;
                 self.filters();
-                if !e.animators_enabled()? {
-                    e.toast(a, "Expense added")?
-                }
             }
             Delete(id) => {
                 let mut b = self.book.clone();
@@ -856,8 +868,8 @@ impl App {
                 }
             }
             Export(kind) => {
-                if self.pending.is_some() || self.export.is_some() {
-                    return e.toast(a, "Please wait for the current task.");
+                if self.report.is_some() || self.export.is_some() {
+                    return e.toast(a, "An export is already in progress.");
                 }
                 let mime = match kind {
                     "pdf" => "application/pdf",
@@ -922,12 +934,34 @@ impl App {
         self.present(e, a, keep && !changed, effect)
     }
 
+    fn report_finished<'l>(&mut self, e: &Env<'l>, a: &Obj<'l>) -> Result {
+        let Some((kind, name, rx)) = &self.report else {
+            return Ok(());
+        };
+        let ok = match rx.try_recv() {
+            Err(mpsc::TryRecvError::Empty) => return Ok(()),
+            Err(_) => false,
+            Ok(ok) => ok,
+        };
+        let title = if ok {
+            format!("{kind} saved")
+        } else {
+            format!("Could not save {kind}. Try another folder.")
+        };
+        let name = name.clone();
+        self.report = None;
+        crate::feedback::clear(e, a)?;
+        if !ok || self.page.is_dialog() {
+            return e.toast(a, &title);
+        }
+        Ui::new(e, a, &self.theme)?.notice(&title, &name, None, false)
+    }
     fn start_updates(&mut self, e: &Env, a: &Obj) {
         if self.page != Page::Welcome {
             if e.frame(|| crate::alerts::schedule(e, a)).is_err() {
                 e.clear();
             }
-            if self.updates.start(e, a, false).is_err() {
+            if self.updates.start_on_open(e, a).is_err() {
                 e.clear();
             }
         }
@@ -943,9 +977,7 @@ impl App {
         }
         if self.page == Page::Updates {
             self.draw(e, a, true, false)?;
-            if let Some(release) = &self.updates.release {
-                crate::updates::seen(e, a, release)?;
-            }
+            self.updates.mark_offered(e, a)?;
             return Ok(());
         }
         let Some(release) = &self.updates.release else {
@@ -955,14 +987,18 @@ impl App {
         // consent screen, transfer or another window to draw an alert.
         if self.page != Page::Main
             || self.export.is_some()
-            || !crate::updates::unseen(e, a, release)?
+            || self.report.is_some()
+            || !self.updates.should_offer(release)
         {
             return Ok(());
         }
         // On a Google profile the initial sync can outlast the splash.
         // Give it time to finish, without stacking timers or blocking edits.
-        let syncing =
-            !self.id.is_empty() && (self.due.is_some() || self.busy || self.pending.is_some());
+        // A delayed retry after a network error should not hide an update.
+        let imminent = self
+            .due
+            .is_some_and(|time| time.saturating_duration_since(Instant::now()).as_secs() < 2);
+        let syncing = !self.id.is_empty() && (imminent || self.busy || self.pending.is_some());
         if !find(e, a, crate::launch::INTRO)?.is_null() || syncing {
             if self.updates.retries >= 45 {
                 return Ok(());
@@ -1005,10 +1041,7 @@ impl App {
             self.page = Page::Main;
             return Err(error);
         }
-        if let Some(release) = &self.updates.release {
-            crate::updates::seen(e, a, release)?;
-        }
-        Ok(())
+        self.updates.mark_offered(e, a)
     }
 
     fn post(&self, e: &Env, a: &Obj, ms: i64) -> Result {
@@ -1159,7 +1192,7 @@ impl App {
             Ok(Done::Fetched(owner, remote, token))
         })
     }
-    fn result(&mut self, e: &Env, a: &Obj, req: i32, code: i32, i: &Obj) -> Result {
+    fn result<'l>(&mut self, e: &Env<'l>, a: &Obj<'l>, req: i32, code: i32, i: &Obj) -> Result {
         if code != -1 || i.is_null() {
             if req == 2 {
                 self.export = None
@@ -1199,6 +1232,66 @@ impl App {
                 )?)?;
                 let made = today(e)?;
                 let palette = self.palette;
+                if let Some((kind @ ("pdf" | "xlsx"), book, m)) = export {
+                    let label = if kind == "pdf" { "PDF" } else { "Excel" };
+                    // The Android file picker lets the user change the suggested name.
+                    let name = if kind == "pdf" {
+                        m.format("%B %Y · Monthly report").to_string()
+                    } else {
+                        "All expenses · Workbook".to_owned()
+                    };
+                    let (tx, rx) = mpsc::channel();
+                    let vm = e.vm()?;
+                    let activity = e.global(a)?;
+                    // A frozen snapshot lets a Drive sync and a report finish independently.
+                    std::thread::Builder::new()
+                        .name("expense-report".into())
+                        .spawn(move || {
+                            let Ok(_attached) = vm.attach_current_thread() else {
+                                return;
+                            };
+                            let Ok(env) = vm.get_env() else { return };
+                            let j = Env::new(env);
+                            let write = || -> Result {
+                                let bytes = if kind == "xlsx" {
+                                    crate::excel::workbook(&book, m, made)?
+                                } else {
+                                    reports::pdf(&book, m, made, palette)?
+                                };
+                                let out = j.obj(
+                                    r.as_obj(),
+                                    "openOutputStream",
+                                    "(Landroid/net/Uri;Ljava/lang/String;)Ljava/io/OutputStream;",
+                                    &[uri.as_obj().into(), (&j.js("wt")?).into()],
+                                )?;
+                                j.stream_write(&out, &bytes)
+                            };
+                            let ok = write().is_ok();
+                            if !ok {
+                                j.clear();
+                            }
+                            if tx.send(ok).is_ok() {
+                                let _ = j.v(
+                                    activity.as_obj(),
+                                    "runOnUiThread",
+                                    "(Ljava/lang/Runnable;)V",
+                                    &[activity.as_obj().into()],
+                                );
+                            }
+                        })?;
+                    if let Ok(ui) = Ui::new(e, a, &self.theme) {
+                        if ui
+                            .notice(&format!("Saving {label}…"), &name, None, true)
+                            .is_err()
+                        {
+                            e.clear();
+                        }
+                    } else {
+                        e.clear();
+                    }
+                    self.report = Some((label, name, rx));
+                    return Ok(());
+                }
                 self.job(e, a, move |j| {
                     if req == 1 {
                         let input = j.obj(
@@ -1213,12 +1306,8 @@ impl App {
                                 .map_err(|_| "Choose a valid JSON backup up to 16 MB.")?,
                         ));
                     }
-                    let (kind, book, m) = export.ok_or("Start export again.")?;
-                    let bytes = match kind {
-                        "xlsx" => crate::excel::workbook(&book, m, made)?,
-                        "pdf" => reports::pdf(&book, m, made, palette)?,
-                        _ => serde_json::to_vec(&book)?,
-                    };
+                    let (_, book, _) = export.ok_or("Start export again.")?;
+                    let bytes = serde_json::to_vec(&book)?;
                     let out = j.obj(
                         r.as_obj(),
                         "openOutputStream",
@@ -1477,6 +1566,7 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                 Event::Resume => {
                     s.leaving = false;
                     if std::mem::take(&mut s.reopen) && s.page == Page::Main {
+                        s.updates.new_opening();
                         Ui::new(&e, &a, &s.theme)?.intro()?;
                     }
                     s.foreground = true;
@@ -1534,12 +1624,50 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                             action,
                             Action::Connect | Action::Sync | Action::Resolve(_) | Action::Copy(_)
                         );
-                        s.act(&e, &a, action)?
+                        match action {
+                            Action::Plus(n) => {
+                                s.act(&e, &a, action)?;
+                                if e.frame(|| {
+                                    Ui::new(&e, &a, &s.theme)?.quick_amount(
+                                        &v,
+                                        &find(&e, &a, AMOUNT)?,
+                                        n,
+                                    )
+                                })
+                                .is_err()
+                                {
+                                    e.clear();
+                                }
+                            }
+                            Action::Export("pdf" | "xlsx") => {
+                                if e.frame(|| Ui::new(&e, &a, &s.theme)?.export_tap(&v))
+                                    .is_err()
+                                {
+                                    e.clear();
+                                }
+                                s.act(&e, &a, action)?;
+                            }
+                            Action::ClearAmount => {
+                                s.act(&e, &a, action)?;
+                                let ui = Ui::new(&e, &a, &s.theme)?;
+                                ui.pop(&v)?;
+                                let amount = find(
+                                    &e,
+                                    &a,
+                                    if s.page == Page::Budget { EDIT } else { AMOUNT },
+                                )?;
+                                ui.tween(&amount, "alpha", &[0.38, 1.], 0, 210)?;
+                            }
+                            _ => s.act(&e, &a, action)?,
+                        }
                     }
                     Ok(())
                 }
                 Event::Result(n, c, i) => s.result(&e, &a, n, c, &i),
                 Event::Run => {
+                    if s.report_finished(&e, &a).is_err() {
+                        e.clear();
+                    }
                     if s.poll_updates(&e, &a).is_err() {
                         e.clear();
                     }

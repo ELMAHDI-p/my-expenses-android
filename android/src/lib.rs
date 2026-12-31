@@ -6,6 +6,7 @@ mod chart;
 mod currency;
 mod drive;
 mod excel;
+mod feedback;
 mod launch;
 mod modal;
 mod model;

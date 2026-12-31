@@ -33,6 +33,8 @@ impl<'e, 'l> Ui<'e, 'l> {
         self.int(&head, "setBackgroundColor", argb(self.card))?;
         self.pad(&head, 10, 4)?;
         let r = self.row(&head)?;
+        self.e
+            .v(&r, "setBaselineAligned", "(Z)V", &[false.into()])?;
         if s.page != Main {
             self.button(&r, "‹  Back", Back, WRAP, self.card, self.accent, 16)?;
             let title = s.page.title();
@@ -62,10 +64,14 @@ impl<'e, 'l> Ui<'e, 'l> {
             true,
             FLEX,
         )?;
-        let mode = self.button(&r, "", Open(Appearance), 44, self.card, self.accent, 14)?;
+        let mode = self.button(&r, "", Open(Appearance), 44, self.soft, self.accent, 14)?;
+        self.pad(&mode, 0, 11)?;
+        self.int(&mode, "setHeight", self.px(44))?;
         self.icon(&mode, art::THEME, self.accent, 22, true)?;
+        self.int(&mode, "setCompoundDrawablePadding", 0)?;
         self.desc(&mode, "Appearance")?;
         let badge = self.button(&r, &s.label, Open(Backup), WRAP, self.soft, self.accent, 13)?;
+        self.int(&badge, "setMinHeight", self.px(44))?;
         self.icon(&badge, art::CLOUD, self.accent, 18, false)?;
         self.int(&badge, "setId", STATUS)?;
         if s.undo.is_some() {
@@ -740,27 +746,7 @@ impl<'e, 'l> Ui<'e, 'l> {
         })?;
         let c = self.card(p, self.card)?;
         let r = self.row(&c)?;
-        if self.motion == Motion::Saved {
-            let slot = self.widget("android/widget/FrameLayout")?;
-            self.place(&r, &slot, FLEX, WRAP, 0)?;
-            let title = self.linear(true)?;
-            self.layer(&slot, &title, WRAP)?;
-            let normal = self.label(&title, "New expense", 18, self.ink, true, FILL)?;
-            let confirmation = self.linear(true)?;
-            self.layer(&slot, &confirmation, WRAP)?;
-            let fg = if self.dark { 0x87eed2 } else { 0x0b765e };
-            let done = self.label(&confirmation, "Saved", 18, fg, true, FILL)?;
-            self.icon(&done, art::CHECK, fg, 22, false)?;
-            self.receipt(&normal, &done)?;
-            self.e.v(
-                &done,
-                "announceForAccessibility",
-                "(Ljava/lang/CharSequence;)V",
-                &[(&self.e.js("Expense added")?).into()],
-            )?;
-        } else {
-            self.label(&r, "New expense", 18, self.ink, true, FLEX)?;
-        }
+        self.label(&r, "New expense", 18, self.ink, true, FLEX)?;
         let name = if s.today == s.day {
             "Today".into()
         } else {
@@ -781,8 +767,8 @@ impl<'e, 'l> Ui<'e, 'l> {
         )?;
         self.desc(&units, "Budget and currency")?;
         let r = self.row(&c)?;
-        for v in [5, 10, 20, 50] {
-            self.button(
+        for (i, v) in [5, 10, 20, 50].into_iter().enumerate() {
+            let key = self.button(
                 &r,
                 &format!("+{v}"),
                 Plus(v),
@@ -791,6 +777,9 @@ impl<'e, 'l> Ui<'e, 'l> {
                 self.accent,
                 15,
             )?;
+            if matches!(self.motion, Motion::Tab(_)) {
+                self.reveal(&key, 45 + i as i64 * 35)?;
+            }
         }
         self.button(
             &r,
@@ -974,26 +963,7 @@ impl<'e, 'l> Ui<'e, 'l> {
 
     fn period_head(&self, p: &Obj, s: &App) -> Result {
         self.month_control(p, s.period)?;
-        let r = self.row(p)?;
-        self.button(
-            &r,
-            "↓   PDF  ·  Month",
-            Export("pdf"),
-            FLEX,
-            self.card,
-            self.accent,
-            14,
-        )?;
-        self.button(
-            &r,
-            "↓   Excel  ·  All",
-            Export("xlsx"),
-            FLEX,
-            self.card,
-            self.accent,
-            14,
-        )?;
-        Ok(())
+        self.export_buttons(p)
     }
     fn history(&self, p: &Obj, s: &App) -> Result {
         self.period_head(p, s)?;

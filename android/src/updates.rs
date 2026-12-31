@@ -169,12 +169,37 @@ pub fn seen(e: &Env, a: &Obj, release: &Release) -> Result {
 pub struct State {
     pub release: Option<Release>,
     pub automatic: bool,
+    opened: bool,
+    offered: Option<String>,
     pub deferred: bool,
     pub retries: u8,
     failed: bool,
     inbox: Option<mpsc::Receiver<std::result::Result<Option<Release>, ()>>>,
 }
 impl State {
+    // A system notification and the choice shown on opening are independent.
+    // Resuming a file picker or a permission screen is not another launch.
+    pub fn new_opening(&mut self) {
+        self.opened = false;
+        self.offered = None;
+    }
+    pub fn should_offer(&self, release: &Release) -> bool {
+        self.offered.as_deref() != Some(&release.version)
+    }
+    pub fn mark_offered(&mut self, e: &Env, a: &Obj) -> Result {
+        if let Some(r) = &self.release {
+            self.offered = Some(r.version.clone());
+            if unseen(e, a, r)? {
+                seen(e, a, r)?;
+            }
+        }
+        Ok(())
+    }
+    pub fn start_on_open(&mut self, e: &Env, a: &Obj) -> Result {
+        let opening = !self.opened;
+        self.opened = true;
+        self.start(e, a, opening)
+    }
     pub fn start(&mut self, e: &Env, a: &Obj, refresh: bool) -> Result {
         if self.inbox.is_some() {
             return Ok(());
@@ -430,6 +455,17 @@ mod tests {
             assert!(parse(bad.to_string().as_bytes()).is_err(), "{ptr}");
         }
         assert!(parse(b"not JSON").is_err());
+    }
+    #[test]
+    fn offer_once_each_opening() {
+        let mut state = State::default();
+        let r = Release::newer("8.9", 100).unwrap();
+        assert!(state.should_offer(&r));
+        state.offered = Some(r.version.clone());
+        assert!(!state.should_offer(&r));
+        assert!(state.should_offer(&Release::newer("8.10", 100).unwrap()));
+        state.new_opening();
+        assert!(state.should_offer(&r));
     }
     #[test]
     fn check_throttling_and_clock_change() {

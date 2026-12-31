@@ -1,14 +1,14 @@
-# My Expenses 2.6.2 for Android
+# My Expenses 2.6.3 for Android
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v2.6.2/My-Expenses-2.6.2.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v2.6.2) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Public releases](https://github.com/ELMAHDI-p/my-expenses-android/releases) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.6.2 uses version code 13.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. The local 2.6.3 APK uses version code 14.
 
-Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6 or 2.6.1 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1 or 2.6.2 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
 The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
 
@@ -16,11 +16,11 @@ The app opens the existing expenses.json in Android private storage. Offline dat
 
 After setup, My Expenses checks the [latest public GitHub release](https://github.com/ELMAHDI-p/my-expenses-android/releases/latest) when you open the app. If a newer stable APK is available, choose **Download APK** or **Not now**. You can also read the release notes on GitHub. Downloading opens the APK link in your browser or link handler. Open the file and confirm the update in Android. The app never installs an update automatically.
 
-To check again, tap the moon icon or the backup status, then **App updates**. Use **Check for updates** to refresh the result, or revisit the download link after dismissing an alert. The app shows one automatic alert per version. If the connection fails, you can still track expenses and try again later.
+To check again, tap the moon icon or the backup status, then **App updates**. Use **Check for updates** to refresh the result, or revisit the download link after dismissing an alert. Each fresh launch or reopening from the home screen checks for an update, even after an Android notification. Choosing **Not now** dismisses the prompt for that session. Returning from a file picker or permission screen keeps your choice. If the connection fails, you can still track expenses and try again later.
 
 For alerts while the app is closed, open **App updates → Enable notifications** and allow Android notifications. When enabled, Android schedules a daily check with a network connection and keeps the schedule across reboots. Android may delay checks to save battery. Tap the alert for release notes, use **Download APK** to open the file link or swipe to dismiss. Manage alerts through **Notification settings**.
 
-The check uses the public GitHub API without a token. GitHub receives a standard network request including the device's IP address. Expenses, backups, Google credentials and profile names stay out of that request. Release and notification preferences are stored locally, separately from Drive. Successful results are cached for 12 hours. Automatic checks wait an hour after a failed request.
+The check uses the public GitHub API without a token. GitHub receives a standard network request including the device's IP address. Expenses, backups, Google credentials and profile names stay out of that request. Release and notification preferences are stored locally, separately from Drive. Background checks reuse successful results for up to 12 hours and wait an hour after a failed request. Opening the app or requesting a manual refresh checks GitHub directly.
 
 ### Publishing compatible updates
 
@@ -54,7 +54,7 @@ Backup, sync, sign-out, restore and account decisions use the same centred windo
 
 Tap the moon icon to open Appearance over the current screen. The app blurs the background in memory. Select System, Light or Dark to apply the theme immediately. Tap the close icon, tap outside the panel or press Back to dismiss it. The app keeps unsaved text and your scroll position.
 
-The bottom bar switches between expense entry, the dashboard and history. Selecting a category keeps the keyboard open. A check mark confirms a successful save. The dashboard shows a cumulative curve, daily bars and monthly bars. The dashed red line marks the monthly limit in the cumulative and 12-month charts. Tap or slide horizontally over any trend chart to read a date and amount. The selection stays visible when you lift your finger. The arrows step through the values. Vertical swipes scroll the page. Changing months updates the month, figures, chart and lists in place. History retains the search query and category when changing months and clears the selected day. Sorting and changing colours preserve your scroll position. In History the calendar expands when requested.
+The bottom bar switches between expense entry, the dashboard and history. Selecting a category keeps the keyboard open. The quick amount buttons send a small animated label towards the total. Saving an expense shows its category and amount in a temporary confirmation near the top of the screen. When system animations are off, Android shows a short message instead. The dashboard shows a cumulative curve, daily bars and monthly bars. The dashed red line marks the monthly limit in the cumulative and 12-month charts. Tap or slide horizontally over any trend chart to read a date and amount. The selection stays visible when you lift your finger. The arrows step through the values. Vertical swipes scroll the page. Changing months updates the month, figures, chart and lists in place. History retains the search query and category when changing months and clears the selected day. Sorting and changing colours preserve your scroll position. In History the calendar expands when requested.
 
 ## Implementation
 
@@ -70,6 +70,7 @@ All application code is Rust. The Android SDK provides the Activity, native view
 | src/model.rs | Data model, money, dates, statistics, validation and atomic storage |
 | src/screens.rs, src/view.rs, src/paint.rs | Android screens, accessibility, themes and drawing |
 | src/modal.rs, src/appearance.rs | Shared windows, blur, sync feedback and theme choices |
+| src/feedback.rs | Expense and report confirmations, quick amounts and export controls |
 | src/chart.rs | Trend drawing, touch selection and value labels |
 | src/art.rs, src/motion.rs, src/launch.rs | Vector illustrations, icons and native Android property animations |
 | src/platform.rs | JNI calls into Android and Google Play services |
@@ -78,6 +79,8 @@ All application code is Rust. The Android SDK provides the Activity, native view
 | src/excel.rs, src/excel/ | Excel formulas, chart data and the original 1.2 XML layout templates |
 
 The interface and PDF reports use static instances of the DM Sans font from the original application. See res/raw/dm_sans_license.txt for the SIL Open Font License.
+
+Tap the PDF or Excel button on Dashboard or History, choose where to save the file and wait for confirmation. Each report uses a snapshot taken when you tap its button. Report creation can run alongside a Drive sync.
 
 The monthly PDF follows the 1.2 dashboard and paginated expense log. Descriptions wrap and continue across pages. The Excel workbook contains Summary, Entries, Daily and Monthly. Change the blue budget in Summary or edit the full history in the Entries table to update the formulas and chart. Both exports use the selected currency.
 
