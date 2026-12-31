@@ -2,11 +2,11 @@
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v2.6.2/My-Expenses-2.6.2.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v2.6.2) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. The local 2.6.2 APK uses version code 13.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.6.2 uses version code 13.
 
 Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6 or 2.6.1 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
