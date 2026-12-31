@@ -199,8 +199,26 @@ fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
             &[ctx.into()],
         )?
     };
-    let pending = |code: i32, url: &str| {
-        let intent = e.link_intent(url)?;
+    let pending = |code: i32| {
+        let intent = e.make("android/content/Intent", "()V", &[])?;
+        e.v(
+            &intent,
+            "setClassName",
+            "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
+            &[ctx.into(), (&e.js("app.myexpenses.MainActivity")?).into()],
+        )?;
+        e.v(
+            &intent,
+            "setAction",
+            "(Ljava/lang/String;)Landroid/content/Intent;",
+            &[(&e.js("app.myexpenses.UPDATES")?).into()],
+        )?;
+        e.v(
+            &intent,
+            "addFlags",
+            "(I)Landroid/content/Intent;",
+            &[0x30000000i32.into()],
+        )?;
         e.static_obj(
             "android/app/PendingIntent",
             "getActivity",
@@ -233,7 +251,7 @@ fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
         ("setContentTitle", title.as_str()),
         (
             "setContentText",
-            "View release notes or download the APK from GitHub.",
+            "Open My Expenses to download this update.",
         ),
     ] {
         e.v(
@@ -253,7 +271,7 @@ fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
         &builder,
         "setContentIntent",
         "(Landroid/app/PendingIntent;)Landroid/app/Notification$Builder;",
-        &[(&pending(1, &r.notes())?).into()],
+        &[(&pending(1)?).into()],
     )?;
     e.v(
         &builder,
@@ -261,8 +279,8 @@ fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
         "(ILjava/lang/CharSequence;Landroid/app/PendingIntent;)Landroid/app/Notification$Builder;",
         &[
             icon.into(),
-            (&e.js("Download APK")?).into(),
-            (&pending(2, &r.apk())?).into(),
+            (&e.js("View update")?).into(),
+            (&pending(2)?).into(),
         ],
     )?;
     let notification = e.obj(&builder, "build", "()Landroid/app/Notification;", &[])?;

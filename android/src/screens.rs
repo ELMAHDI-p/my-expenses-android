@@ -178,6 +178,8 @@ impl<'e, 'l> Ui<'e, 'l> {
                 self.space(p, 10)?;
                 self.file_action(p, "App updates", crate::updates::DOWNLOAD, Open(Updates))?;
             }
+            Owner => self.audience(p, &s.audience)?,
+            Sharing => self.privacy_choice(p, &s.audience)?,
             Updates => self.updates(p, &s.updates)?,
             Welcome => {
                 let hero = self.stack(
@@ -475,6 +477,28 @@ impl<'e, 'l> Ui<'e, 'l> {
                     )?;
                 }
                 self.space(p, 14)?;
+                if s.audience.owner {
+                    self.file_action(
+                        p,
+                        "Owner dashboard",
+                        "M3 20H21M6 16V10M12 16V4M18 16V7",
+                        Open(Owner),
+                    )?;
+                    self.space(p, 7)?;
+                }
+                if s.audience.available() {
+                    self.file_action(
+                        p,
+                        if s.audience.sharing {
+                            "Activity sharing · On"
+                        } else {
+                            "Activity sharing · Off"
+                        },
+                        "M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9",
+                        Open(Sharing),
+                    )?;
+                    self.space(p, 14)?;
+                }
                 self.title(p, "Local backup")?;
                 self.info(p, "Keep your file private. It includes amounts and notes.")?;
                 self.space(p, 8)?;

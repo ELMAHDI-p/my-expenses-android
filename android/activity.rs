@@ -141,6 +141,7 @@ fn generate(job: bool) -> std::io::Result<()> {
         }
         for (name, s) in [
             ("onAnimationEnd", "(Landroid/animation/Animator;)V"),
+            ("onNewIntent", "(Landroid/content/Intent;)V"),
             ("onClick", "(Landroid/view/View;)V"),
             ("onActivityResult", "(IILandroid/content/Intent;)V"),
             ("onRequestPermissionsResult", "(I[Ljava/lang/String;[I)V"),

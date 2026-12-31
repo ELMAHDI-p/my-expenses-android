@@ -11,6 +11,9 @@ use crate::{
 use serde_json::Value;
 use std::sync::{mpsc, Mutex};
 
+pub fn store_build() -> bool {
+    option_env!("MY_EXPENSES_STORE_BUILD") == Some("yes")
+}
 pub const INSTALLED: &str = env!("CARGO_PKG_VERSION");
 const API: &str = "https://api.github.com/repos/ELMAHDI-p/my-expenses-android/releases/latest";
 pub const RELEASES: &str = "https://github.com/ELMAHDI-p/my-expenses-android/releases";
@@ -41,16 +44,20 @@ fn number(v: &str) -> Option<[u32; 3]> {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Release {
     pub version: String,
-    size: u64,
+    pub size: u64,
+    pub digest: String,
 }
 impl Release {
     fn newer(version: &str, size: u64) -> Option<Self> {
-        (number(version)? > number(INSTALLED)? && size > 0).then(|| Self {
-            version: version.into(),
-            size,
-        })
+        (number(version)? > number(INSTALLED)? && (1..=128 * 1024 * 1024).contains(&size)).then(
+            || Self {
+                version: version.into(),
+                size,
+                digest: String::new(),
+            },
+        )
     }
-    fn filename(&self) -> String {
+    pub fn filename(&self) -> String {
         format!("My-Expenses-{}.apk", self.version)
     }
     pub fn apk(&self) -> String {
@@ -76,13 +83,19 @@ fn parse(bytes: &[u8]) -> Result<Option<Release>> {
         return Ok(None);
     }
     for a in data["assets"].as_array().ok_or("Missing assets.")? {
-        let Some(item) = Release::newer(version, a["size"].as_u64().unwrap_or(0)) else {
+        let Some(mut item) = Release::newer(version, a["size"].as_u64().unwrap_or(0)) else {
             continue;
         };
         if a["state"] == "uploaded"
             && a["name"] == item.filename()
             && a["browser_download_url"] == item.apk()
         {
+            item.digest = a["digest"]
+                .as_str()
+                .and_then(|s| s.strip_prefix("sha256:"))
+                .filter(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit()))
+                .ok_or("Missing APK checksum.")?
+                .to_ascii_lowercase();
             return Ok(Some(item));
         }
     }
@@ -129,15 +142,25 @@ fn recent(time: u64, last: u64, interval: u64) -> bool {
     last != 0 && time.checked_sub(last).is_some_and(|d| d < interval)
 }
 pub fn check(e: &Env, context: &Obj, refresh: bool) -> Result<Option<Release>> {
+    if store_build() {
+        return Ok(None);
+    }
     let _lock = CHECK.lock().map_err(|_| "Update check unavailable.")?;
     let p = e.pref(context, "updates")?;
     let read = |key| -> Result<u64> { Ok(e.get(&p, key, "0")?.parse().unwrap_or(0)) };
     let t = now();
     if !refresh {
         if recent(t, read("checked")?, 12 * HOUR) {
-            return Ok(Release::newer(&e.get(&p, "version", "")?, read("bytes")?));
-        }
-        if recent(t, read("attempt")?, HOUR) {
+            let mut cached = Release::newer(&e.get(&p, "version", "")?, read("bytes")?);
+            if let Some(r) = &mut cached {
+                r.digest = e.get(&p, "sha256", "")?;
+                if r.digest.len() == 64 {
+                    return Ok(cached);
+                }
+            } else {
+                return Ok(None);
+            }
+        } else if recent(t, read("attempt")?, HOUR) {
             return Err("Try again later.".into());
         }
     }
@@ -151,6 +174,7 @@ pub fn check(e: &Env, context: &Obj, refresh: bool) -> Result<Option<Release>> {
             ("checked", &t.to_string()),
             ("version", version),
             ("bytes", &bytes.to_string()),
+            ("sha256", result.as_ref().map_or("", |r| r.digest.as_str())),
         ],
         false,
     )?;
@@ -165,16 +189,18 @@ pub fn seen(e: &Env, a: &Obj, release: &Release) -> Result {
     e.set(&e.pref(a, "updates")?, &[("seen", &release.version)], false)
 }
 
+type Checked = std::result::Result<(Option<Release>, Option<std::path::PathBuf>), ()>;
 #[derive(Default)]
 pub struct State {
     pub release: Option<Release>,
+    pub download: crate::download::Download,
     pub automatic: bool,
     opened: bool,
     offered: Option<String>,
     pub deferred: bool,
     pub retries: u8,
     failed: bool,
-    inbox: Option<mpsc::Receiver<std::result::Result<Option<Release>, ()>>>,
+    inbox: Option<mpsc::Receiver<Checked>>,
 }
 impl State {
     // A system notification and the choice shown on opening are independent.
@@ -201,49 +227,25 @@ impl State {
         self.start(e, a, opening)
     }
     pub fn start(&mut self, e: &Env, a: &Obj, refresh: bool) -> Result {
-        if self.inbox.is_some() {
+        if self.inbox.is_some() || self.download.active() {
             return Ok(());
         }
-        let ctx = e.global(&e.obj(
+        let rx = crate::worker::spawn(
+            e,
             a,
-            "getApplicationContext",
-            "()Landroid/content/Context;",
-            &[],
-        )?)?;
-        let vm = e.vm()?;
-        let activity = e.global(a)?;
-        // A separate Handler keeps Drive's debounce timer independent.
-        let main = e.static_obj(
-            "android/os/Looper",
-            "getMainLooper",
-            "()Landroid/os/Looper;",
-            &[],
+            "release-check",
+            move |j, ctx, emit| {
+                let release = check(j, ctx, refresh)?;
+                let file =
+                    crate::download::recover(j, ctx, release.as_ref()).unwrap_or_else(|_| {
+                        j.clear();
+                        None
+                    });
+                emit(Ok((release, file)));
+                Ok(())
+            },
+            Err(()),
         )?;
-        let handler = e.global(&e.make(
-            "android/os/Handler",
-            "(Landroid/os/Looper;)V",
-            &[(&main).into()],
-        )?)?;
-        let (tx, rx) = mpsc::channel();
-        std::thread::Builder::new()
-            .name("release-check".into())
-            .spawn(move || {
-                let run = || -> Result {
-                    let _attached = vm.attach_current_thread()?;
-                    let j = Env::new(vm.get_env()?);
-                    let result = check(&j, ctx.as_obj(), refresh).map_err(|_| j.clear());
-                    if tx.send(result).is_ok() {
-                        j.v(
-                            handler.as_obj(),
-                            "post",
-                            "(Ljava/lang/Runnable;)Z",
-                            &[activity.as_obj().into()],
-                        )?;
-                    }
-                    Ok(())
-                };
-                let _ = run();
-            })?;
         self.retries = 0;
         self.deferred = false;
         self.inbox = Some(rx);
@@ -258,7 +260,15 @@ impl State {
         };
         self.inbox = None;
         self.failed = result.is_err();
-        self.release = result.ok().flatten();
+        let (next, file) = result.unwrap_or_default();
+        if self.failed && self.download.ready() {
+            return true;
+        }
+        if self.release != next {
+            self.download = Default::default()
+        }
+        self.download.restore(file);
+        self.release = next;
         true
     }
 }
@@ -266,6 +276,9 @@ impl State {
 impl Ui<'_, '_> {
     pub(crate) fn updates(&self, p: &Obj, state: &State) -> Result {
         use Action::*;
+        if store_build() {
+            return self.info(p, "Check Google Play for updates to this installation.");
+        }
         let waiting = state.inbox.is_some();
         let release = state.release.as_ref();
         let hero = self.col(p, FILL)?;
@@ -313,9 +326,7 @@ impl Ui<'_, '_> {
             self.place(&hero, &bar, FILL, 24, 0)?;
         } else if let Some(r) = release {
             self.space(&hero, 10)?;
-            let size = r.size as f64 / 1_000_000.;
-            let message = format!("Download the {size:.1} MB APK from GitHub. Open it to update without uninstalling.");
-            self.info(&hero, &message)?;
+            state.download.panel(self, &hero, r)?;
         } else if state.failed {
             self.space(&hero, 10)?;
             self.info(
@@ -325,7 +336,16 @@ impl Ui<'_, '_> {
         }
         self.space(p, 12)?;
         if release.is_some() && !waiting {
-            self.btn(p, "Download APK", DownloadApk, FILL, true)?;
+            if state.download.active() {
+                self.btn(p, "Cancel download", CancelApk, FILL, false)?;
+                self.btn(p, "Continue using app", Back, FILL, true)?;
+                return Ok(());
+            }
+            if state.download.ready() {
+                self.btn(p, "Install update", InstallApk, FILL, true)?;
+            } else {
+                self.btn(p, "Download update", DownloadApk, FILL, true)?;
+            }
             if state.automatic {
                 self.btn(p, "Not now", Back, FILL, false)?;
             }
@@ -397,7 +417,7 @@ mod tests {
     use super::*;
     fn sample() -> Value {
         serde_json::json!({"tag_name":"v9.10","draft":false,"prerelease":false,"assets":[
-            {"name":"My-Expenses-9.10.apk","state":"uploaded","size":7200100,
+            {"name":"My-Expenses-9.10.apk","state":"uploaded","size":7200100,"digest":format!("sha256:{}", "a".repeat(64)),
             "browser_download_url":format!("{RELEASES}/download/v9.10/My-Expenses-9.10.apk")}]})
     }
     #[test]
@@ -439,6 +459,9 @@ mod tests {
             ("/tag_name", "v3.0-beta".into()),
             ("/assets", serde_json::json!([])),
             ("/assets/0/size", 0.into()),
+            ("/assets/0/size", (129 * 1024 * 1024).into()),
+            ("/assets/0/digest", "sha256:123".into()),
+            ("/assets/0/digest", Value::Null),
             ("/assets/0/state", "open".into()),
             ("/assets/0/name", "other.apk".into()),
             (

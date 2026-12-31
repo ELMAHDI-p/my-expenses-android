@@ -2,8 +2,10 @@
 mod alerts;
 mod app;
 mod appearance;
+mod audience;
 mod chart;
 mod currency;
+mod download;
 mod drive;
 mod excel;
 mod feedback;
@@ -16,6 +18,7 @@ mod platform;
 mod reports;
 mod updates;
 mod view;
+mod worker;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 

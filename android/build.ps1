@@ -29,6 +29,7 @@ $env:CARGO_ENCODED_RUSTFLAGS=@(
     "--remap-path-prefix=$env:CARGO_HOME=/cargo",
     "--remap-path-prefix=$project=/app"
 ) -join [char]31
+$env:MY_EXPENSES_STORE_BUILD=if($Play){'yes'}else{'no'}
 cargo build --manifest-path "$project\Cargo.toml" --locked --release --target aarch64-linux-android --target armv7-linux-androideabi --target x86_64-linux-android
 Assert-Success
 
@@ -48,6 +49,12 @@ Assert-Success
 & "$jdk\bin\jar.exe" cf "$work\activity.jar" -C "$work\classes" app/myexpenses/MainActivity.class -C "$work\classes" app/myexpenses/UpdateJob.class
 Assert-Success
 Copy-Item -LiteralPath "$project\AndroidManifest.xml","$project\build.gradle","$project\settings.gradle","$project\gradle.properties" -Destination $work -Force
+if ($Play) {
+    # Only the sideloaded APK requests installation of updates.
+    $manifest=Join-Path $work 'AndroidManifest.xml'
+    $xml=[IO.File]::ReadAllText($manifest)
+    [IO.File]::WriteAllText($manifest,$xml.Replace('<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>',''))
+}
 foreach($folder in @("res","assets")){
     Copy-Item -LiteralPath "$project\$folder" -Destination $work -Recurse -Force
 }

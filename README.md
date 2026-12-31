@@ -1,30 +1,36 @@
-# My Expenses 2.6.3 for Android
+# My Expenses 2.7.0 for Android
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v2.6.3/My-Expenses-2.6.3.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v2.6.3) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Public releases](https://github.com/ELMAHDI-p/my-expenses-android/releases) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.6.3 uses version code 14.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.7.0 uses version code 15.
 
-Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1 or 2.6.2 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2 or 2.6.3 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
 The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
 
 ## App updates
 
-After setup, My Expenses checks the [latest public GitHub release](https://github.com/ELMAHDI-p/my-expenses-android/releases/latest) when you open the app. If a newer stable APK is available, choose **Download APK** or **Not now**. You can also read the release notes on GitHub. Downloading opens the APK link in your browser or link handler. Open the file and confirm the update in Android. The app never installs an update automatically.
+After setup, My Expenses checks the [latest public GitHub release](https://github.com/ELMAHDI-p/my-expenses-android/releases/latest) when you open the app. Choose **Download update** or **Not now**. The GitHub build streams the APK to private cache and shows progress. You can cancel or continue entering expenses. Before offering **Install update**, it verifies the byte count, GitHub SHA-256 digest, package name, version, higher Android version code and signing certificate. Android may ask you to allow installs from this source. You make the final choice in the Android installer. Only the separate release notes link opens GitHub.
 
-To check again, tap the moon icon or the backup status, then **App updates**. Use **Check for updates** to refresh the result, or revisit the download link after dismissing an alert. Each fresh launch or reopening from the home screen checks for an update, even after an Android notification. Choosing **Not now** dismisses the prompt for that session. Returning from a file picker or permission screen keeps your choice. If the connection fails, you can still track expenses and try again later.
+To check again, tap the moon icon or the backup status, then **App updates**. Use **Check for updates** to refresh the result, or reopen the download panel after dismissing an alert. Each fresh launch or reopening from the home screen checks for an update, even after an Android notification. Choosing **Not now** dismisses the prompt for that session. Returning from a file picker or permission screen keeps your choice. If the connection fails, you can still track expenses and try again later.
 
-For alerts while the app is closed, open **App updates → Enable notifications** and allow Android notifications. When enabled, Android schedules a daily check with a network connection and keeps the schedule across reboots. Android may delay checks to save battery. Tap the alert for release notes, use **Download APK** to open the file link or swipe to dismiss. Manage alerts through **Notification settings**.
+For alerts while the app is closed, open **App updates → Enable notifications** and allow Android notifications. When enabled, Android schedules a daily check with a network connection and keeps the schedule across reboots. Android may delay checks to save battery. Tap the alert or **View update** to open My Expenses, or swipe to dismiss. Manage alerts through **Notification settings**.
 
 The check uses the public GitHub API without a token. GitHub receives a standard network request including the device's IP address. Expenses, backups, Google credentials and profile names stay out of that request. Release and notification preferences are stored locally, separately from Drive. Background checks reuse successful results for up to 12 hours and wait an hour after a failed request. Opening the app or requesting a manual refresh checks GitHub directly.
 
 ### Publishing compatible updates
 
-Increase the Android version code and keep the Cargo and Gradle version names in sync. Sign the universal APK with the same certificate as the existing installation. Publish a stable release on [ELMAHDI-p/my-expenses-android](https://github.com/ELMAHDI-p/my-expenses-android/releases) and mark it latest. Use a numeric tag with two or three parts prefixed by v and attach the matching APK. For example, tag `v2.6.3` pairs with `My-Expenses-2.6.3.apk`. Drafts, prereleases, mismatched links and unfinished uploads are ignored. Users of versions before 2.6.2 need to install an update with this feature manually once.
+Increase the Android version code and keep the Cargo and Gradle version names in sync. Sign the universal APK with the same certificate as the existing installation. Publish a stable release on [ELMAHDI-p/my-expenses-android](https://github.com/ELMAHDI-p/my-expenses-android/releases) and mark it latest. Use a numeric tag with two or three parts prefixed by v and attach the matching APK. For example, tag `v2.6.3` pairs with `My-Expenses-2.6.3.apk`. The GitHub release API must supply a SHA-256 digest for the APK. Drafts, prereleases, mismatched links and unfinished uploads are ignored. Users of versions before 2.6.2 need to install an update with this feature manually once.
+
+## Optional activity sharing
+
+Signed-in users can turn on **Backup & sync → Activity sharing**. It starts off for each account on each device. While the app is in the foreground it sends a pseudonymous identifier derived from the active profile to a Cloudflare Worker over HTTPS about every two minutes. The Worker receives network metadata such as the IP address and uses it for rate limiting. The activity database keeps only a server-protected identifier and the latest check-in time. Entries expire from counts after 30 days and are cleaned up hourly. Choosing **Turn off and remove** stops check-ins and requests deletion. If offline, the app retries when that profile is active. A second opted-in phone may check in again.
+
+The configured owner account can open **Backup & sync → Owner dashboard** and enter the private setup key once per device. The service authenticates the key before returning totals. Use **Refresh totals** to update the view and **Forget setup key** to remove local access. Five-minute and 30-day counts estimate distinct participating accounts across devices. They cannot establish an exact number of people online. Public GitHub APK download counts include repeat downloads, updates and tests. No email, Google access token, backup or expense data is included in activity requests.
 
 ## Budget and currency
 
@@ -63,7 +69,8 @@ All application code is Rust. The Android SDK provides the Activity, native view
 | Location in android | Responsibility |
 | --- | --- |
 | activity.rs | Generates JVM entry classes for the Activity and update job with native callbacks |
-| src/updates.rs, src/alerts.rs | Stable GitHub releases, download prompts and scheduled Android notifications |
+| src/updates.rs, src/download.rs, src/alerts.rs | GitHub release checks, APK verification, Android installation prompts and notifications |
+| src/audience.rs, src/worker.rs | Optional activity sharing, owner dashboard and background tasks |
 | src/app.rs | Lifecycle, user actions, Google consent, sync scheduling and background jobs |
 | src/currency.rs, src/picker.rs | Offline currency catalogue and touch colour selection |
 | src/symbols.rs | Category symbol library, automatic icons and multi-selection picker |
@@ -95,6 +102,8 @@ cargo test --locked --manifest-path .\android\Cargo.toml
 ```
 
 The script builds arm64-v8a, armeabi-v7a and x86_64. It stages output in the local MesDepensesBuild directory. For a signed APK, set EXPENSES_KEYSTORE to your private Android keystore outside the project. The Android signing tool prompts for the password. A Play upload key is separate from the installed app signing key.
+
+The optional activity service uses two build settings. MY_EXPENSES_ACTIVITY_URL identifies the deployed Worker and MY_EXPENSES_OWNER_HASH is the SHA-256 of the lowercased support account email. These are public routing and display settings. The server enforces access with a separate owner key. Never compile the key into the APK. Builds without these settings hide activity features. The Play build omits the APK installation permission and in-app download feature.
 
 ## Google Drive and privacy
 

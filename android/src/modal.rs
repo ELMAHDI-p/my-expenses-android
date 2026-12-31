@@ -88,6 +88,8 @@ impl Page {
         match self {
             Welcome | Main => "My Expenses",
             Appearance => "Appearance",
+            Owner => "Owner dashboard",
+            Sharing => "Activity sharing",
             Updates => "App updates",
             Backup => "Backup & sync",
             Budget => "Monthly budget",

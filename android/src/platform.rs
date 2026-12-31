@@ -210,6 +210,46 @@ impl<'a> Env<'a> {
             &[(&date).into()],
         )?)
     }
+    pub fn signers_match(&self, first: &Obj, second: &Obj) -> Result<bool> {
+        use jni::objects::JObjectArray;
+        let signer = |obj: &Obj| -> Result<Obj<'a>> {
+            let array = JObjectArray::from(
+                self.field(obj, "signatures", "[Landroid/content/pm/Signature;")?
+                    .l()?,
+            );
+            if array.is_null() || self.0.borrow().get_array_length(&array)? != 1 {
+                return Err("Expected one signing certificate.".into());
+            }
+            Ok(self.0.borrow_mut().get_object_array_element(&array, 0)?)
+        };
+        let a = signer(first)?;
+        let b = signer(second)?;
+        Ok(!a.is_null()
+            && !b.is_null()
+            && self
+                .call(&a, "equals", "(Ljava/lang/Object;)Z", &[(&b).into()])?
+                .z()?)
+    }
+    pub fn stream_chunks(&self, input: &Obj, mut chunk: impl FnMut(&[u8]) -> Result) -> Result {
+        let buf = self.0.borrow().new_byte_array(65536)?;
+        let mut bytes = vec![0i8; 65536];
+        loop {
+            let n = self.call(input, "read", "([B)I", &[(&buf).into()])?.i()?;
+            if n < 0 {
+                return Ok(());
+            }
+            if n == 0 {
+                return Err("No download data.".into());
+            }
+            self.0
+                .borrow()
+                .get_byte_array_region(&buf, 0, &mut bytes[..n as usize])?;
+            // Java bytes are signed but have the same representation.
+            let block =
+                unsafe { std::slice::from_raw_parts(bytes.as_ptr().cast::<u8>(), n as usize) };
+            chunk(block)?;
+        }
+    }
     pub fn stream_read(&self, input: &Obj) -> Result<Vec<u8>> {
         if input.is_null() {
             return Err("Cannot open file.".into());

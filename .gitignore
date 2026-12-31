@@ -37,6 +37,11 @@
 !/android/src/view.rs
 !/android/src/feedback.rs
 !/android/src/updates.rs
+!/android/src/audience.rs
+!/android/src/download.rs
+!/android/src/worker.rs
+!/android/res/xml/
+!/android/res/xml/update_paths.xml
 !/android/src/alerts.rs
 !/android/AndroidManifest.xml
 !/android/Cargo.lock
