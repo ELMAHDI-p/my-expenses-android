@@ -33,6 +33,7 @@
 !/android/src/excel/
 !/android/src/excel/*.xml
 !/android/src/screens.rs
+!/android/src/symbols.rs
 !/android/src/view.rs
 !/android/AndroidManifest.xml
 !/android/Cargo.lock

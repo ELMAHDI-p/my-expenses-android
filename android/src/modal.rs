@@ -75,7 +75,13 @@ pub fn refresh_status(e: &Env, cover: &Obj, s: &App) -> Result {
 
 impl Page {
     pub fn is_dialog(self) -> bool {
-        !matches!(self, Self::Main | Self::Categories | Self::Color)
+        !matches!(self, Self::Main | Self::Categories)
+    }
+    pub fn underlay(self) -> Self {
+        match self {
+            Self::Color | Self::Symbols => Self::Categories,
+            _ => Self::Main,
+        }
     }
     pub fn title(self) -> &'static str {
         use Page::*;
@@ -87,6 +93,7 @@ impl Page {
             Currency => "Choose currency",
             Categories => "My categories",
             Color => "Category colour",
+            Symbols => "Category symbols",
             Dates => "Expense date",
             Filter => "Filter by category",
             Restore => "Restore backup",

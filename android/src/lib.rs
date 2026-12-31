@@ -17,6 +17,7 @@ mod view;
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 mod screens;
+mod symbols;
 
 mod art;
 mod motion;

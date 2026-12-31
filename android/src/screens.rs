@@ -299,12 +299,31 @@ impl<'e, 'l> Ui<'e, 'l> {
                     self.col(p, FILL)?
                 };
                 if s.page == Categories {
-                    self.field(&c, EDIT, "New category", &s.edit, false, FILL)?;
+                    self.field(&c, NEW_NAME, "New category", &s.draft.name, false, FILL)?;
+                    let row = self.row(&c)?;
+                    let icons = self.btn(
+                        &row,
+                        "Symbols",
+                        Action::SymbolsFor(String::new()),
+                        FLEX,
+                        false,
+                    )?;
+                    self.category_icon(&icons, &s.draft, 21, true)?;
+                    let paint = self.btn(&row, "Colour", Edit(String::new()), FLEX, false)?;
+                    self.icon(
+                        &paint,
+                        art::PEN,
+                        crate::symbols::ink(color(&s.draft.color).unwrap(), self.dark),
+                        21,
+                        true,
+                    )?;
                     self.btn(&c, "Create category", Create, FILL, true)?;
+                    self.space(&c, 12)?;
                     self.info(
                         &c,
-                        "Tap a colour to change it. Only unused categories can be deleted.",
+                        "Tap a category to change its symbols or the dot to change its colour.",
                     )?;
+                    self.space(&c, 5)?;
                 } else {
                     self.btn(
                         &c,
@@ -318,17 +337,26 @@ impl<'e, 'l> Ui<'e, 'l> {
                     self.e.frame(|| {
                         if s.page == Categories {
                             let r = self.row(&c)?;
-                            let button = self.button(
+                            let style = self.linear(false)?;
+                            self.shape(&style, self.bg, 14, Some(self.line))?;
+                            self.pad(&style, 5, 6)?;
+                            self.int(&style, "setMinimumHeight", self.px(52))?;
+                            self.action(&style, Action::SymbolsFor(cat.id.clone()))?;
+                            self.desc(&style, &format!("Symbols for {}", cat.name))?;
+                            self.place(&r, &style, FLEX, WRAP, 3)?;
+                            self.category_badge(&style, cat)?;
+                            self.label(&style, &cat.name, 15, self.ink, true, FLEX)?;
+                            let dot = self.button(
                                 &r,
                                 "●",
                                 Edit(cat.id.clone()),
-                                45,
+                                42,
                                 self.bg,
                                 color(&cat.color).unwrap(),
-                                26,
+                                24,
                             )?;
-                            self.desc(&button, &format!("Colour for {}", cat.name))?;
-                            self.label(&r, &cat.name, 16, self.ink, true, FLEX)?;
+                            self.shape(&dot, self.bg, 13, Some(self.line))?;
+                            self.desc(&dot, &format!("Colour for {}", cat.name))?;
                             let remove = self.button(
                                 &r,
                                 "×",
@@ -340,21 +368,44 @@ impl<'e, 'l> Ui<'e, 'l> {
                             )?;
                             self.desc(&remove, &format!("Delete {}", cat.name))?;
                         } else {
-                            self.btn(
+                            let v = self.btn(
                                 &c,
                                 &cat.name,
                                 Action::Filter(cat.id.clone()),
                                 FILL,
                                 s.filter == cat.id,
                             )?;
+                            self.chip_state(&v, s.filter == cat.id)?;
+                            self.int(&v, "setGravity", 19)?;
+                            self.pad(&v, 12, 8)?;
+                            self.category_icon(
+                                &v,
+                                cat,
+                                if cat.symbols.len() > 1 { 17 } else { 20 },
+                                false,
+                            )?;
                         }
                         Ok(())
                     })?
                 }
             }
+            Symbols => self.symbol_picker(p, s)?,
             Color => {
-                let c = self.card(p, self.card)?;
-                self.title(&c, &s.book.category(&s.editing).name)?;
+                let c = self.col(p, FILL)?;
+                let title = self.label(
+                    &c,
+                    if s.editing.name.trim().is_empty() {
+                        "New category"
+                    } else {
+                        s.editing.name.trim()
+                    },
+                    16,
+                    self.ink,
+                    true,
+                    FILL,
+                )?;
+                self.int(&title, "setId", COLOR_TITLE)?;
+                self.category_icon(&title, &s.editing, 20, false)?;
                 self.info(&c, "Drag to choose a shade and hue.")?;
                 self.color_picker(&c, s.picker_color)?;
                 let r = self.row(&c)?;
@@ -780,13 +831,12 @@ impl<'e, 'l> Ui<'e, 'l> {
                         },
                     )?;
                     self.chip_state(&v, s.selected == cat.id)?;
-                    let base = color(&cat.color).unwrap();
-                    let tint = if self.dark {
-                        ((base & 0xfefefe) >> 1) + 0x7f7f7f
-                    } else {
-                        base
-                    };
-                    self.icon(&v, art::symbol(cat), tint, 23, true)?;
+                    self.category_icon(
+                        &v,
+                        cat,
+                        if cat.symbols.len() == 3 { 20 } else { 23 },
+                        true,
+                    )?;
                     if self.motion == Motion::Reveal && s.more {
                         self.reveal(&v, 0)?;
                     }
@@ -871,14 +921,7 @@ impl<'e, 'l> Ui<'e, 'l> {
         self.e.frame(|| {
             let cat = s.book.category(&x.cat);
             let r = self.row(p)?;
-            let glyph = self.label(&r, "", 14, self.dim, true, 38)?;
-            self.icon(
-                &glyph,
-                art::symbol(cat),
-                color(&cat.color).unwrap(),
-                22,
-                true,
-            )?;
+            self.category_badge(&r, cat)?;
             let col = self.col(&r, FLEX)?;
             self.label(&col, &cat.name, 15, self.ink, true, FILL)?;
             if !x.note().is_empty() {
@@ -1275,7 +1318,13 @@ impl<'e, 'l> Ui<'e, 'l> {
                 let panel = self.col(&c, FILL)?;
                 self.pad(&panel, 0, 6)?;
                 let r = self.row(&panel)?;
-                self.label(&r, &cat.name, 15, self.ink, true, FLEX)?;
+                let label = self.label(&r, &cat.name, 15, self.ink, true, FLEX)?;
+                self.category_icon(
+                    &label,
+                    cat,
+                    if cat.symbols.len() > 1 { 16 } else { 19 },
+                    false,
+                )?;
                 self.label(
                     &r,
                     &format!("{}  ›", s.book.money(*value)),

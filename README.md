@@ -1,4 +1,4 @@
-# My Expenses 2.6 for Android
+# My Expenses 2.6.1 for Android
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
@@ -6,9 +6,9 @@ My Expenses tracks purchases and monthly budgets in the currency you choose. Use
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. The local 2.6 APK uses version code 11.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. The local 2.6.1 APK uses version code 12.
 
-Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4 or 2.5 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5 or 2.6 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
 The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
 
@@ -16,7 +16,17 @@ The app opens the existing expenses.json in Android private storage. Offline dat
 
 Tap the pencil on the budget card or the unit beside a new amount. Choose a currency, then tap Save budget. The list starts with Moroccan dirham (MAD, displayed as DH) and US dollar (USD). Search by name or code. The unit applies to all months in that profile, including reports and backups. Changing the unit keeps the existing numbers and the app's two-decimal precision. Older backups default to MAD. Older app versions may drop the currency setting when saving.
 
-Clear empties the amount field without deleting a record. To change a category colour, open Manage, tap the coloured dot, drag across the colour field and hue strip, then tap Apply colour. You can also type a hex code or use a quick colour.
+Clear empties the amount field without deleting a record.
+
+## Category symbols and colours
+
+Open **Add expense → Manage**. To make a category, type its name, choose **Symbols** and **Colour**, then tap **Create category**. To edit an existing category, tap its name for symbols or its coloured dot for colour.
+
+Choose up to three of the 48 symbols across Food, Home, Travel and More. For example, select Bread, Vegetables and Fruit for Groceries. Tap a selected symbol again to remove it. **Reset** restores the automatic icon based on the category name. Tap **Apply symbols** to save your choice, or close the window to discard your edits.
+
+Drag on the colour field and hue strip to preview a shade, or type a hex code, then tap **Apply colour**. Tapping a quick colour applies it immediately. The app adjusts symbol contrast for light and dark themes while keeping the chosen colour for charts.
+
+Existing categories keep their automatic icons until you change them. The category settings are part of the profile and its JSON and Drive backups. Update each device before editing a shared profile because older versions may discard custom symbols on save.
 
 ## Backup and sync
 
@@ -41,6 +51,7 @@ All application code is Rust. The Android SDK provides the Activity, native view
 | activity.rs | Generates a small JVM Activity entry class with Android superclass calls and native callbacks |
 | src/app.rs | Lifecycle, user actions, Google consent, sync scheduling and background jobs |
 | src/currency.rs, src/picker.rs | Offline currency catalogue and touch colour selection |
+| src/symbols.rs | Category symbol library, automatic icons and multi-selection picker |
 | src/model.rs | Data model, money, dates, statistics, validation and atomic storage |
 | src/screens.rs, src/view.rs, src/paint.rs | Android screens, accessibility, themes and drawing |
 | src/modal.rs, src/appearance.rs | Shared windows, blur, sync feedback and theme choices |

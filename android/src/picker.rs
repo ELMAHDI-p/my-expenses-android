@@ -144,6 +144,23 @@ impl Hsv {
             &[],
         )?;
         e.v(&bg, "setColor", "(I)V", &[argb(self.rgb()).into()])?;
+        // Tint the existing symbol bitmap during a drag. The title has light
+        // text on dark cards, even when the app overrides the system theme.
+        let title = find(e, a, COLOR_TITLE)?;
+        let text_color = e.call(&title, "getCurrentTextColor", "()I", &[])?.i()?;
+        let tint = crate::symbols::ink(self.rgb(), text_color & 0x800000 != 0);
+        let colors = e.static_obj(
+            "android/content/res/ColorStateList",
+            "valueOf",
+            "(I)Landroid/content/res/ColorStateList;",
+            &[argb(tint).into()],
+        )?;
+        e.v(
+            &title,
+            "setCompoundDrawableTintList",
+            "(Landroid/content/res/ColorStateList;)V",
+            &[(&colors).into()],
+        )?;
         *edit = format!("#{:06X}", self.rgb());
         set_text(e, &find(e, a, EDIT)?, edit)
     }

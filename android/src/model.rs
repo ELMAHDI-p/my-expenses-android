@@ -86,6 +86,35 @@ pub struct Category {
     pub id: String,
     pub name: String,
     pub color: String,
+    // Empty keeps the automatic icon and preserves the original JSON format.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub symbols: Vec<String>,
+}
+impl Category {
+    pub fn draft(index: usize) -> Self {
+        Self {
+            id: String::new(),
+            name: String::new(),
+            color: COLORS[index % COLORS.len()].into(),
+            symbols: vec![],
+        }
+    }
+    pub fn toggle(&mut self, key: &str) -> Result {
+        if let Some(i) = self.symbols.iter().position(|s| s == key) {
+            self.symbols.remove(i);
+        } else {
+            if self.symbols.len() >= crate::symbols::MAX {
+                return Err(
+                    "Choose up to three symbols. Tap a selected symbol to remove it.".into(),
+                );
+            }
+            if crate::symbols::lookup(key).is_none() {
+                return Err("Unknown symbol.".into());
+            }
+            self.symbols.push(key.into());
+        }
+        Ok(())
+    }
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Entry {
@@ -134,7 +163,7 @@ impl Default for Book {
                 .map(|(i, n)| Category {
                     id: format!("c{i}"),
                     name: n.to_string(),
-                    color: COLORS[i].into(),
+                    ..Category::draft(i)
                 })
                 .collect(),
             entries: vec![],
@@ -186,6 +215,7 @@ impl Book {
                     && cats.insert(&c.id)
                     && !c.name.trim().is_empty()
                     && color(&c.color).is_some()
+                    && crate::symbols::valid(&c.symbols)
             })
             || !book.entries.iter().all(|e| {
                 !e.id.is_empty()

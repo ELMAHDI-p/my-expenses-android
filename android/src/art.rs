@@ -1,35 +1,7 @@
 //! Hand-drawn vector paths in 24-unit icon space and a 900-unit Atlas skyline.
 //! The sun, flock, buildings, wallet and coins are separate Android views.
-use crate::{model::Category, paint::Pen, platform::*, view::*, Result};
+use crate::{paint::Pen, platform::*, view::*, Result};
 
-const TAG: &str = "M3 4H12L21 13L13 21L3 11Z M7 7L8 8";
-pub fn symbol(c: &Category) -> &'static str {
-    let name = c.name.to_lowercase();
-    let has = |words: &[&str]| words.iter().any(|s| name.contains(s));
-    if has(&["bread", "pain", "bakery"]) {
-        "M5 20V11C0 10 1 4 7 4H17C23 4 24 10 19 11V20Z M8 4L10 9M13 4L15 9"
-    } else if has(&["veget", "légume", "legume"]) {
-        "M3 21Q4 14 9 8C12 5 19 11 16 15Q11 20 3 21Z M14 8Q12 2 16 2L17 7Q20 2 22 5L18 9Q24 9 21 12L17 11 M7 12L10 14M12 17L11 16"
-    } else if has(&["fruit", "apple"]) {
-        "M12 8C6 4 1 9 5 17Q8 23 12 20Q16 23 19 17C23 9 18 4 12 8Z M12 8Q11 3 8 3 M13 6Q13 2 18 2Q18 6 13 6Z"
-    } else if has(&["meat", "fish", "viande", "poisson", "poulet"]) {
-        "M8 12Q14 3 22 12Q14 21 8 12L3 17V7L8 12 M16 8Q13 12 16 16 M18 12H18.2 M10 10L9 6L15 7"
-    } else if has(&["grocer", "épicer", "shop", "market", "supermarch"]) {
-        "M3 10H21L19 20H5Z M7 10L10 4 M17 10L14 4 M9 13V17 M15 13V17"
-    } else if has(&["rent", "loyer", "home", "maison"]) {
-        "M2 11L12 3L22 11M5 9V21H10V14H14V21H19V9"
-    } else if has(&["trans", "taxi", "bus", "travel", "voyage"]) {
-        "M4 16V6Q4 3 8 3H16Q20 3 20 6V16Q20 19 17 19H7Q4 19 4 16Z M4 11H20 M8 15H8.2 M16 15H16.2 M7 19L6 21 M17 19L18 21 M8 6H16"
-    } else if has(&["phone", "internet", "télé", "tel", "mobile"]) {
-        "M8 2H16Q18 2 18 4V20Q18 22 16 22H8Q6 22 6 20V4Q6 2 8 2Z M10 5H14M11 19H13"
-    } else if has(&["coffee", "café", "cafe", "tea"]) {
-        "M3 9H17V15Q17 20 12 20H8Q3 20 3 15Z M17 10Q25 9 21 15Q20 16 17 16 M7 3L8 6 M12 3L13 6"
-    } else if has(&["health", "santé", "pharma", "médec"]) {
-        "M8 3H16V8H21V16H16V21H8V16H3V8H8Z"
-    } else {
-        TAG
-    }
-}
 pub const ADD: &str = "M5 3H18Q21 3 21 6V18Q21 21 18 21H6Q3 21 3 18V6Q3 3 5 3Z M12 8V16 M8 12H16";
 pub const STATS: &str = "M3 21H21 M5 17V11 M12 17V3 M19 17V7";
 pub const CLOCK: &str = "M3 10C5 0 21 1 21 12C21 22 7 25 3 15M2 5V10H7M12 7V12L16 14";
@@ -205,19 +177,64 @@ pub fn pen<'a, 'l>(e: &'a Env<'l>, bmp: &Obj) -> Result<Pen<'a, 'l>> {
 impl<'e, 'l> Ui<'e, 'l> {
     // Keep the drawable independent of the font so controls use the same artwork on every OS.
     pub fn icon(&self, v: &Obj, d: &str, fg: u32, size: i32, above: bool) -> Result {
-        self.e.frame(||{
-            let b=bitmap(self.e,84,84)?;
-            let a=pen(self.e,&b)?;
-            a.scale(3.5)?;a.stroke()?;a.path(d,fg)?;
-            let res=self.e.obj(self.a,"getResources","()Landroid/content/res/Resources;",&[])?;
-            let img=self.e.make("android/graphics/drawable/BitmapDrawable","(Landroid/content/res/Resources;Landroid/graphics/Bitmap;)V",&[(&res).into(),(&b).into()])?;
-            let n=self.px(size);
-            self.e.v(&img,"setBounds","(IIII)V",&[0.into(),0.into(),n.into(),n.into()])?;
-            let nil=Obj::null();
-            let l=if above{&nil}else{&img};let t=if above{&img}else{&nil};
-            let sig="(Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;)V";
-            self.e.v(v,"setCompoundDrawables",sig,&[l.into(),t.into(),(&nil).into(),(&nil).into()])?;
-            self.int(v,"setCompoundDrawablePadding",self.px(if above{4}else{7}))
+        self.icon_row(v, &[d], fg, size, above)
+    }
+    pub(crate) fn icon_row(
+        &self,
+        v: &Obj,
+        paths: &[&str],
+        fg: u32,
+        size: i32,
+        above: bool,
+    ) -> Result {
+        self.e.frame(|| {
+            // Draw one compound image, with 3 units between each 24-unit glyph.
+            let units = 27 * paths.len() as i32 - 3;
+            let b = bitmap(self.e, (units * 7 + 1) / 2, 84)?;
+            let a = pen(self.e, &b)?;
+            a.scale(3.5)?;
+            a.stroke()?;
+            for (i, d) in paths.iter().enumerate() {
+                if i > 0 {
+                    a.shift(27., 0.)?;
+                }
+                a.path(d, fg)?;
+            }
+            let res = self.e.obj(
+                self.a,
+                "getResources",
+                "()Landroid/content/res/Resources;",
+                &[],
+            )?;
+            let img = self.e.make(
+                "android/graphics/drawable/BitmapDrawable",
+                "(Landroid/content/res/Resources;Landroid/graphics/Bitmap;)V",
+                &[(&res).into(), (&b).into()],
+            )?;
+            let n = self.px(size);
+            self.e.v(
+                &img,
+                "setBounds",
+                "(IIII)V",
+                &[0.into(), 0.into(), ((units * n + 12) / 24).into(), n.into()],
+            )?;
+            let nil = Obj::null();
+            let (left, top) = if above { (&nil, &img) } else { (&img, &nil) };
+            let sig = concat!(
+                "(Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;",
+                "Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;)V"
+            );
+            self.e.v(
+                v,
+                "setCompoundDrawables",
+                sig,
+                &[left.into(), top.into(), (&nil).into(), (&nil).into()],
+            )?;
+            self.int(
+                v,
+                "setCompoundDrawablePadding",
+                self.px(if above { 4 } else { 7 }),
+            )
         })
     }
     pub fn stack(&self, parent: &Obj, h: i32) -> Result<Obj<'l>> {

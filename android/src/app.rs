@@ -28,6 +28,7 @@ pub enum Page {
     Currency,
     Categories,
     Color,
+    Symbols,
     Dates,
     Filter,
     Restore,
@@ -59,6 +60,11 @@ pub enum Action {
     Create,
     Remove(String),
     Edit(String),
+    SymbolsFor(String),
+    SymbolGroup(usize),
+    ToggleSymbol(&'static str),
+    AutoSymbol,
+    ApplySymbols,
     Color(String),
     Custom,
     Calendar,
@@ -109,7 +115,9 @@ pub struct App {
     pub period: Day,
     pub picker: Day,
     pub selected: String,
-    pub editing: String,
+    pub editing: Category,
+    pub draft: Category,
+    pub symbol_group: usize,
     pub amount: String,
     pub note: String,
     pub edit: String,
@@ -206,6 +214,7 @@ impl App {
             dir,
             raw,
             selected: book.first(),
+            draft: Category::draft(book.cats.len()),
             book,
             theme,
             page: if welcomed { Page::Main } else { Page::Welcome },
@@ -214,7 +223,8 @@ impl App {
             day,
             period: month(day),
             picker: month(day),
-            editing: String::new(),
+            editing: Category::draft(0),
+            symbol_group: 0,
             amount: String::new(),
             note: String::new(),
             edit: String::new(),
@@ -259,6 +269,33 @@ impl App {
             plot: None,
         })
     }
+    fn style_for(&self, id: &str) -> Category {
+        if id.is_empty() {
+            self.draft.clone()
+        } else {
+            self.book.category(id).clone()
+        }
+    }
+    fn apply_style(&mut self, e: &Env, a: &Obj) -> Result {
+        if self.editing.id.is_empty() {
+            self.draft = self.editing.clone();
+        } else {
+            let mut book = self.book.clone();
+            let category = book
+                .cats
+                .iter_mut()
+                .find(|c| c.id == self.editing.id)
+                .ok_or("Category unavailable.")?;
+            if category.color != self.editing.color || category.symbols != self.editing.symbols {
+                category.color = self.editing.color.clone();
+                category.symbols = self.editing.symbols.clone();
+                self.change(e, a, book)?;
+            }
+        }
+        self.edit.clear();
+        self.page = Page::Categories;
+        Ok(())
+    }
     fn capture(&mut self, e: &Env, a: &Obj) -> Result {
         match self.page {
             Page::Main if self.tab == 0 => {
@@ -267,7 +304,8 @@ impl App {
             }
             Page::Main if self.tab == 2 => self.query = input(e, a, QUERY)?,
             Page::Currency => self.unit_query = input(e, a, QUERY)?,
-            Page::Budget | Page::Categories | Page::Color => self.edit = input(e, a, EDIT)?,
+            Page::Categories => self.draft.name = input(e, a, NEW_NAME)?,
+            Page::Budget | Page::Color => self.edit = input(e, a, EDIT)?,
             _ => {}
         }
         Ok(())
@@ -403,7 +441,7 @@ impl App {
         }
         let motion = match &act {
             Tab(to) if *to != self.tab => Motion::Tab((*to as i32 - self.tab as i32).signum()),
-            Trend(_) | Palette | Sort => Motion::Chart,
+            Trend(_) | Palette | Sort | SymbolGroup(_) => Motion::Chart,
             Add => Motion::Saved,
             More | Calendar | Fold(_) | Create | Delete(_) | Next => Motion::Reveal,
             _ => Motion::Still,
@@ -426,7 +464,7 @@ impl App {
                     return e.toast(a, "Please wait for the current task.");
                 }
                 Page::Currency => self.page = Page::Budget,
-                Page::Color => {
+                Page::Color | Page::Symbols => {
                     self.page = Page::Categories;
                     self.edit.clear()
                 }
@@ -617,7 +655,7 @@ impl App {
                 }
             }
             Create => {
-                let n = self.edit.trim();
+                let n = self.draft.name.trim();
                 if n.is_empty() || n.chars().count() > 30 {
                     return e.toast(a, "Use a category name of 1–30 characters.");
                 }
@@ -633,12 +671,12 @@ impl App {
                 let id = unique('c');
                 b.cats.push(Category {
                     id: id.clone(),
-                    color: COLORS[b.cats.len() % COLORS.len()].into(),
                     name: n.into(),
+                    ..self.draft.clone()
                 });
                 self.change(e, a, b)?;
                 self.selected = id;
-                self.edit.clear();
+                self.draft = Category::draft(self.book.cats.len());
                 e.toast(a, "Category created")?
             }
             Remove(id) => {
@@ -655,24 +693,49 @@ impl App {
                 self.filters();
             }
             Edit(id) => {
-                self.edit = self.book.category(&id).color.clone();
+                self.editing = self.style_for(&id);
+                self.edit = self.editing.color.clone();
                 self.picker_color =
                     crate::picker::Hsv::from_rgb(color(&self.edit).unwrap_or_default());
-                self.editing = id;
-                self.page = Page::Color
+                self.page = Page::Color;
+            }
+            SymbolsFor(id) => {
+                self.editing = self.style_for(&id);
+                self.symbol_group = if self.editing.symbols.is_empty() {
+                    0
+                } else {
+                    crate::symbols::group(&self.editing)
+                };
+                self.page = Page::Symbols;
+            }
+            SymbolGroup(i) => {
+                if self.symbol_group == i {
+                    return Ok(());
+                }
+                self.symbol_group = i;
+            }
+            ToggleSymbol(_) | AutoSymbol => {
+                if let ToggleSymbol(key) = act {
+                    self.editing.toggle(key)?;
+                } else {
+                    self.editing.symbols.clear();
+                }
+                let mut ui = Ui::new(e, a, &self.theme)?;
+                ui.action_base = modal::ACTION_BASE;
+                return ui.update_symbols(&self.editing, &self.dialog_actions);
             }
             Custom => return self.act(e, a, Color(self.edit.trim().to_owned())),
             Color(hex) => {
                 if color(&hex).is_none() {
                     return e.toast(a, "Use a colour like #7659EE.");
                 }
-                let mut b = self.book.clone();
-                if let Some(c) = b.cats.iter_mut().find(|c| c.id == self.editing) {
-                    c.color = hex
-                }
-                self.change(e, a, b)?;
-                self.edit.clear();
-                self.page = Page::Categories
+                self.editing.color = hex;
+                self.apply_style(e, a)?;
+                apply = true;
+            }
+            ApplySymbols => {
+                self.apply_style(e, a)?;
+                apply = true;
             }
             Calendar => self.calendar = !self.calendar,
             Filter(cat) => {
@@ -794,7 +857,7 @@ impl App {
         }
         // Closing a picker leaves the old view tree, its actions and live
         // inputs intact. Rebuild under the outgoing layer only after an edit.
-        if old.0.is_dialog() && self.page == Page::Main {
+        if old.0.is_dialog() && self.page == old.0.underlay() {
             let cover = find(e, a, modal::OVERLAY)?;
             self.dialog_actions.clear();
             self.dialog_fixed = 0;
@@ -1304,7 +1367,7 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                     s.capture(&e, &a)?;
                     let page = s.page;
                     if page.is_dialog() && !find(&e, &a, SCROLL)?.is_null() {
-                        s.page = Page::Main;
+                        s.page = page.underlay();
                         let result = s.draw(&e, &a, true, false);
                         s.page = page;
                         result?;
