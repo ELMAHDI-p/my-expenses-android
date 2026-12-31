@@ -167,7 +167,12 @@ impl<'e, 'l> Ui<'e, 'l> {
     }
     pub fn body(&self, p: &Obj, s: &App) -> Result {
         match s.page {
-            Appearance => self.appearance(p, &s.theme)?,
+            Appearance => {
+                self.appearance(p, &s.theme)?;
+                self.space(p, 10)?;
+                self.file_action(p, "App updates", crate::updates::DOWNLOAD, Open(Updates))?;
+            }
+            Updates => self.updates(p, &s.updates)?,
             Welcome => {
                 let hero = self.stack(
                     p,
@@ -480,6 +485,8 @@ impl<'e, 'l> Ui<'e, 'l> {
                     "M12 15V3M7 8L12 3L17 8M4 15V19Q4 21 6 21H18Q20 21 20 19V15",
                     Import,
                 )?;
+                self.space(p, 7)?;
+                self.file_action(p, "App updates", crate::updates::DOWNLOAD, Open(Updates))?;
                 self.button(
                     p,
                     "Privacy policy",

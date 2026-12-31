@@ -23,6 +23,7 @@ pub enum Page {
     Welcome,
     Main,
     Appearance,
+    Updates,
     Backup,
     Budget,
     Currency,
@@ -83,6 +84,10 @@ pub enum Action {
     Sync,
     SignOut,
     Privacy,
+    DownloadApk,
+    Releases,
+    NotificationSettings,
+    CheckUpdates,
     Copy(bool),
     Resolve(bool),
     Export(&'static str),
@@ -108,6 +113,7 @@ pub struct App {
     raw: String,
     pub book: Book,
     pub theme: String,
+    pub updates: crate::updates::State,
     pub page: Page,
     pub tab: usize,
     pub today: Day,
@@ -217,6 +223,7 @@ impl App {
             draft: Category::draft(book.cats.len()),
             book,
             theme,
+            updates: Default::default(),
             page: if welcomed { Page::Main } else { Page::Welcome },
             tab: 0,
             today: day,
@@ -501,6 +508,30 @@ impl App {
                 self.page = Page::Main;
                 keep = false
             }
+            Open(Page::Updates) => {
+                self.updates.automatic = false;
+                self.updates.start(e, a, false)?;
+                self.page = Page::Updates;
+            }
+            CheckUpdates => self.updates.start(e, a, true)?,
+            NotificationSettings => return crate::alerts::settings(e, a),
+            Releases => {
+                let link = self
+                    .updates
+                    .release
+                    .as_ref()
+                    .map_or_else(|| crate::updates::RELEASES.to_owned(), |r| r.notes());
+                return e.open_link(a, &link);
+            }
+            DownloadApk => {
+                if let Some(r) = &self.updates.release {
+                    e.open_link(a, &r.apk())?;
+                    if self.updates.automatic {
+                        return self.act(e, a, Back);
+                    }
+                }
+                return Ok(());
+            }
             Open(Page::Currency) => {
                 self.page = Page::Currency;
                 self.unit_query.clear();
@@ -533,7 +564,8 @@ impl App {
                     return e.toast(a, "Finish or cancel Google sign-in first.");
                 }
                 e.set(&e.pref(a, "appearance")?, &[], true)?;
-                self.page = Page::Main
+                self.page = Page::Main;
+                self.start_updates(e, a);
             }
             Theme(mode) => {
                 if mode != self.theme {
@@ -888,6 +920,95 @@ impl App {
             motion
         };
         self.present(e, a, keep && !changed, effect)
+    }
+
+    fn start_updates(&mut self, e: &Env, a: &Obj) {
+        if self.page != Page::Welcome {
+            if e.frame(|| crate::alerts::schedule(e, a)).is_err() {
+                e.clear();
+            }
+            if self.updates.start(e, a, false).is_err() {
+                e.clear();
+            }
+        }
+    }
+    fn poll_updates<'l>(&mut self, e: &Env<'l>, a: &Obj<'l>) -> Result {
+        let fresh = self.updates.receive();
+        if !fresh && !self.updates.deferred {
+            return Ok(());
+        }
+        self.updates.deferred = false;
+        if !self.foreground {
+            return Ok(());
+        }
+        if self.page == Page::Updates {
+            self.draw(e, a, true, false)?;
+            if let Some(release) = &self.updates.release {
+                crate::updates::seen(e, a, release)?;
+            }
+            return Ok(());
+        }
+        let Some(release) = &self.updates.release else {
+            return Ok(());
+        };
+        // Offer once on a quiet main screen. Never interrupt a form, a
+        // consent screen, transfer or another window to draw an alert.
+        if self.page != Page::Main
+            || self.export.is_some()
+            || !crate::updates::unseen(e, a, release)?
+        {
+            return Ok(());
+        }
+        // On a Google profile the initial sync can outlast the splash.
+        // Give it time to finish, without stacking timers or blocking edits.
+        let syncing =
+            !self.id.is_empty() && (self.due.is_some() || self.busy || self.pending.is_some());
+        if !find(e, a, crate::launch::INTRO)?.is_null() || syncing {
+            if self.updates.retries >= 45 {
+                return Ok(());
+            }
+            self.updates.retries += 1;
+            self.updates.deferred = true;
+            let root = find(e, a, ROOT)?;
+            e.v(
+                &root,
+                "removeCallbacks",
+                "(Ljava/lang/Runnable;)Z",
+                &[a.into()],
+            )?;
+            return e.v(
+                &root,
+                "postDelayed",
+                "(Ljava/lang/Runnable;J)Z",
+                &[a.into(), 300i64.into()],
+            );
+        }
+        if self.busy || self.pending.is_some() {
+            return Ok(());
+        }
+        self.capture(e, a)?;
+        if !self.amount.is_empty() || !self.note.is_empty() || !self.query.is_empty() {
+            return Ok(());
+        }
+        let focus = e.obj(a, "getCurrentFocus", "()Landroid/view/View;", &[])?;
+        if !focus.is_null()
+            && matches!(
+                e.call(&focus, "getId", "()I", &[])?.i()?,
+                AMOUNT | NOTE | QUERY
+            )
+        {
+            return Ok(());
+        }
+        self.updates.automatic = true;
+        self.page = Page::Updates;
+        if let Err(error) = self.draw(e, a, false, true) {
+            self.page = Page::Main;
+            return Err(error);
+        }
+        if let Some(release) = &self.updates.release {
+            crate::updates::seen(e, a, release)?;
+        }
+        Ok(())
     }
 
     fn post(&self, e: &Env, a: &Obj, ms: i64) -> Result {
@@ -1298,6 +1419,7 @@ enum Event<'l> {
     Pause,
     Destroy,
     Config,
+    Permission(i32),
     Click(Obj<'l>),
     Back,
     Run,
@@ -1348,6 +1470,7 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                     Ok(())
                 }
                 Event::Pause => {
+                    crate::alerts::FOREGROUND.store(false, std::sync::atomic::Ordering::SeqCst);
                     s.foreground = false;
                     Ok(())
                 }
@@ -1357,9 +1480,20 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                         Ui::new(&e, &a, &s.theme)?.intro()?;
                     }
                     s.foreground = true;
+                    crate::alerts::FOREGROUND.store(true, std::sync::atomic::Ordering::SeqCst);
+                    s.start_updates(&e, &a);
                     s.today = today(&e)?;
                     if !s.id.is_empty() && !s.busy && s.page != Page::SignOut {
                         s.schedule(&e, &a, 850)?
+                    }
+                    Ok(())
+                }
+                Event::Permission(code) => {
+                    if code == 73 {
+                        crate::alerts::schedule(&e, &a)?;
+                        if s.page == Page::Updates {
+                            s.draw(&e, &a, true, false)?;
+                        }
                     }
                     Ok(())
                 }
@@ -1405,7 +1539,12 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                     Ok(())
                 }
                 Event::Result(n, c, i) => s.result(&e, &a, n, c, &i),
-                Event::Run => s.tick(&e, &a),
+                Event::Run => {
+                    if s.poll_updates(&e, &a).is_err() {
+                        e.clear();
+                    }
+                    s.tick(&e, &a)
+                }
                 Event::Complete(t) => {
                     if !e.call(&t, "isSuccessful", "()Z", &[])?.z()? {
                         return Err(
@@ -1484,6 +1623,7 @@ entry!(Java_app_myexpenses_MainActivity_onBackPressed, Event::Back);
 entry!(Java_app_myexpenses_MainActivity_run, Event::Run);
 entry!(Java_app_myexpenses_MainActivity_onClick,Event::Click(v),v:Obj<'l>);
 entry!(Java_app_myexpenses_MainActivity_onComplete,Event::Complete(t),t:Obj<'l>);
+entry!(Java_app_myexpenses_MainActivity_onRequestPermissionsResult,Event::Permission(n),n:i32,_permissions:Obj<'l>,_grants:Obj<'l>);
 entry!(Java_app_myexpenses_MainActivity_onActivityResult,Event::Result(n,c,i),n:i32,c:i32,i:Obj<'l>);
 
 #[no_mangle]

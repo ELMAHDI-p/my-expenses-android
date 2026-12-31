@@ -301,21 +301,40 @@ impl<'a> Env<'a> {
             &[i.into(), n.into()],
         )
     }
+    pub fn request_notifications(&self, a: &Obj) -> Result {
+        let permission = self.js("android.permission.POST_NOTIFICATIONS")?;
+        let list = self
+            .0
+            .borrow_mut()
+            .new_object_array(1, "java/lang/String", &permission)?;
+        self.v(
+            a,
+            "requestPermissions",
+            "([Ljava/lang/String;I)V",
+            &[(&list).into(), 73.into()],
+        )
+    }
     pub fn privacy(&self, a: &Obj) -> Result {
+        self.open_link(a, "https://my-expenses-android.pages.dev/privacy")
+    }
+    pub fn link_intent(&self, url: &str) -> Result<Obj<'a>> {
         let uri = self.static_obj(
             "android/net/Uri",
             "parse",
             "(Ljava/lang/String;)Landroid/net/Uri;",
-            &[(&self.js("https://my-expenses-android.pages.dev/privacy")?).into()],
+            &[(&self.js(url)?).into()],
         )?;
-        let i = self.make(
+        self.make(
             "android/content/Intent",
             "(Ljava/lang/String;Landroid/net/Uri;)V",
             &[
                 (&self.js("android.intent.action.VIEW")?).into(),
                 (&uri).into(),
             ],
-        )?;
+        )
+    }
+    pub fn open_link(&self, a: &Obj, url: &str) -> Result {
+        let i = self.link_intent(url)?;
         self.v(
             a,
             "startActivity",

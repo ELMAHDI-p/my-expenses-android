@@ -1,4 +1,4 @@
-# My Expenses 2.6.1 for Android
+# My Expenses 2.6.2 for Android
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
@@ -6,11 +6,25 @@ My Expenses tracks purchases and monthly budgets in the currency you choose. Use
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. The local 2.6.1 APK uses version code 12.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. The local 2.6.2 APK uses version code 13.
 
-Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5 or 2.6 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6 or 2.6.1 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
 The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
+
+## App updates
+
+After setup, My Expenses checks the [latest public GitHub release](https://github.com/ELMAHDI-p/my-expenses-android/releases/latest) when you open the app. If a newer stable APK is available, choose **Download APK** or **Not now**. You can also read the release notes on GitHub. Downloading opens the APK link in your browser or link handler. Open the file and confirm the update in Android. The app never installs an update automatically.
+
+To check again, tap the moon icon or the backup status, then **App updates**. Use **Check for updates** to refresh the result, or revisit the download link after dismissing an alert. The app shows one automatic alert per version. If the connection fails, you can still track expenses and try again later.
+
+For alerts while the app is closed, open **App updates → Enable notifications** and allow Android notifications. When enabled, Android schedules a daily check with a network connection and keeps the schedule across reboots. Android may delay checks to save battery. Tap the alert for release notes, use **Download APK** to open the file link or swipe to dismiss. Manage alerts through **Notification settings**.
+
+The check uses the public GitHub API without a token. GitHub receives a standard network request including the device's IP address. Expenses, backups, Google credentials and profile names stay out of that request. Release and notification preferences are stored locally, separately from Drive. Successful results are cached for 12 hours. Automatic checks wait an hour after a failed request.
+
+### Publishing compatible updates
+
+Increase the Android version code and keep the Cargo and Gradle version names in sync. Sign the universal APK with the same certificate as the existing installation. Publish a stable release on [ELMAHDI-p/my-expenses-android](https://github.com/ELMAHDI-p/my-expenses-android/releases) and mark it latest. Use a numeric tag with two or three parts prefixed by v and attach the matching APK. For example, tag `v2.6.2` pairs with `My-Expenses-2.6.2.apk`. Drafts, prereleases, mismatched links and unfinished uploads are ignored. Users of versions before 2.6.2 need to install an update with this feature manually once.
 
 ## Budget and currency
 
@@ -48,7 +62,8 @@ All application code is Rust. The Android SDK provides the Activity, native view
 
 | Location in android | Responsibility |
 | --- | --- |
-| activity.rs | Generates a small JVM Activity entry class with Android superclass calls and native callbacks |
+| activity.rs | Generates JVM entry classes for the Activity and update job with native callbacks |
+| src/updates.rs, src/alerts.rs | Stable GitHub releases, download prompts and scheduled Android notifications |
 | src/app.rs | Lifecycle, user actions, Google consent, sync scheduling and background jobs |
 | src/currency.rs, src/picker.rs | Offline currency catalogue and touch colour selection |
 | src/symbols.rs | Category symbol library, automatic icons and multi-selection picker |

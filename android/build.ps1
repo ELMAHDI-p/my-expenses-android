@@ -45,7 +45,7 @@ rustc --edition=2021 "$project\activity.rs" -o "$work\activity.exe"
 Assert-Success
 & "$work\activity.exe" "$work\classes"
 Assert-Success
-& "$jdk\bin\jar.exe" cf "$work\activity.jar" -C "$work\classes" app/myexpenses/MainActivity.class
+& "$jdk\bin\jar.exe" cf "$work\activity.jar" -C "$work\classes" app/myexpenses/MainActivity.class -C "$work\classes" app/myexpenses/UpdateJob.class
 Assert-Success
 Copy-Item -LiteralPath "$project\AndroidManifest.xml","$project\build.gradle","$project\settings.gradle","$project\gradle.properties" -Destination $work -Force
 foreach($folder in @("res","assets")){

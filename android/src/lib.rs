@@ -1,4 +1,5 @@
 //! My Expenses. The Android framework enters here through a generated Activity.
+mod alerts;
 mod app;
 mod appearance;
 mod chart;
@@ -12,6 +13,7 @@ mod paint;
 mod picker;
 mod platform;
 mod reports;
+mod updates;
 mod view;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;

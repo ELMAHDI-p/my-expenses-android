@@ -1,4 +1,4 @@
-//! Generate the Android entry point. Only the JVM's mandatory constructor,
+//! Generate the Android entry points. Only the JVM's mandatory constructor,
 //! library load and calls to Activity.super are bytecode. Every event is native.
 //! Run on the host before Gradle, independently of the Android target ABI.
 use std::{env, fs, path::PathBuf};
@@ -37,17 +37,30 @@ impl Pool {
     }
 }
 fn main() -> std::io::Result<()> {
+    generate(false)?;
+    generate(true)
+}
+fn generate(job: bool) -> std::io::Result<()> {
     let mut p = Pool::default();
-    let this = p.class("app/myexpenses/MainActivity");
-    let parent = p.class("android/app/Activity");
-    let interfaces = [
-        p.class("android/view/View$OnClickListener"),
-        p.class("java/lang/Runnable"),
-        p.class("android/animation/Animator$AnimatorListener"),
-        p.class("android/view/View$OnLayoutChangeListener"),
-        p.class("android/view/View$OnTouchListener"),
-        p.class("com/google/android/gms/tasks/OnCompleteListener"),
-    ];
+    let (name, base) = if job {
+        ("UpdateJob", "android/app/job/JobService")
+    } else {
+        ("MainActivity", "android/app/Activity")
+    };
+    let this = p.class(&format!("app/myexpenses/{name}"));
+    let parent = p.class(base);
+    let interfaces = if job {
+        vec![p.class("java/lang/Runnable")]
+    } else {
+        vec![
+            p.class("android/view/View$OnClickListener"),
+            p.class("java/lang/Runnable"),
+            p.class("android/animation/Animator$AnimatorListener"),
+            p.class("android/view/View$OnLayoutChangeListener"),
+            p.class("android/view/View$OnTouchListener"),
+            p.class("com/google/android/gms/tasks/OnCompleteListener"),
+        ]
+    };
     let code = p.text("Code");
     let void = p.text("()V");
     let mut methods = vec![];
@@ -83,56 +96,65 @@ fn main() -> std::io::Result<()> {
     let init = p.text("<init>");
     let [h, l] = p.method(parent, init, void).to_be_bytes();
     add(1, init, void, 1, &[0x2a, 0xb7, h, l, 0xb1]);
-    for (name, signature, event) in [
-        ("onCreate", "(Landroid/os/Bundle;)V", "created"),
-        ("onResume", "()V", "resumed"),
-        ("onPause", "()V", "paused"),
-        ("onUserLeaveHint", "()V", "leaving"),
-        ("onStop", "()V", "stopped"),
-        ("onDestroy", "()V", "destroyed"),
-        (
-            "onConfigurationChanged",
-            "(Landroid/content/res/Configuration;)V",
-            "configured",
-        ),
-    ] {
-        let n = p.text(name);
-        let s = p.text(signature);
-        let e = p.text(event);
-        add(0x101, e, void, 0, &[]);
-        let [a, b] = p.method(parent, n, s).to_be_bytes();
-        let [c, d] = p.method(this, e, void).to_be_bytes();
-        let arg = signature != "()V";
-        let mut body = vec![0x2a];
-        if arg {
-            body.push(0x2b)
+    if job {
+        add(0x101, p.text("run"), void, 0, &[]);
+        let params = p.text("(Landroid/app/job/JobParameters;)Z");
+        for method in ["onStartJob", "onStopJob"] {
+            add(0x101, p.text(method), params, 0, &[]);
         }
-        body.extend([0xb7, a, b, 0x2a, 0xb6, c, d, 0xb1]);
-        add(1, n, s, 1 + arg as u16, &body)
-    }
-    for name in ["onAnimationStart", "onAnimationCancel", "onAnimationRepeat"] {
-        add(
-            1,
-            p.text(name),
-            p.text("(Landroid/animation/Animator;)V"),
-            2,
-            &[0xb1],
-        );
-    }
-    for (name, s) in [
-        ("onAnimationEnd", "(Landroid/animation/Animator;)V"),
-        ("onClick", "(Landroid/view/View;)V"),
-        ("onActivityResult", "(IILandroid/content/Intent;)V"),
-        ("onBackPressed", "()V"),
-        ("onLayoutChange", "(Landroid/view/View;IIIIIIII)V"),
-        (
-            "onTouch",
-            "(Landroid/view/View;Landroid/view/MotionEvent;)Z",
-        ),
-        ("run", "()V"),
-        ("onComplete", "(Lcom/google/android/gms/tasks/Task;)V"),
-    ] {
-        add(0x101, p.text(name), p.text(s), 0, &[])
+    } else {
+        for (name, signature, event) in [
+            ("onCreate", "(Landroid/os/Bundle;)V", "created"),
+            ("onResume", "()V", "resumed"),
+            ("onPause", "()V", "paused"),
+            ("onUserLeaveHint", "()V", "leaving"),
+            ("onStop", "()V", "stopped"),
+            ("onDestroy", "()V", "destroyed"),
+            (
+                "onConfigurationChanged",
+                "(Landroid/content/res/Configuration;)V",
+                "configured",
+            ),
+        ] {
+            let n = p.text(name);
+            let s = p.text(signature);
+            let e = p.text(event);
+            add(0x101, e, void, 0, &[]);
+            let [a, b] = p.method(parent, n, s).to_be_bytes();
+            let [c, d] = p.method(this, e, void).to_be_bytes();
+            let arg = signature != "()V";
+            let mut body = vec![0x2a];
+            if arg {
+                body.push(0x2b)
+            }
+            body.extend([0xb7, a, b, 0x2a, 0xb6, c, d, 0xb1]);
+            add(1, n, s, 1 + arg as u16, &body)
+        }
+        for name in ["onAnimationStart", "onAnimationCancel", "onAnimationRepeat"] {
+            add(
+                1,
+                p.text(name),
+                p.text("(Landroid/animation/Animator;)V"),
+                2,
+                &[0xb1],
+            );
+        }
+        for (name, s) in [
+            ("onAnimationEnd", "(Landroid/animation/Animator;)V"),
+            ("onClick", "(Landroid/view/View;)V"),
+            ("onActivityResult", "(IILandroid/content/Intent;)V"),
+            ("onRequestPermissionsResult", "(I[Ljava/lang/String;[I)V"),
+            ("onBackPressed", "()V"),
+            ("onLayoutChange", "(Landroid/view/View;IIIIIIII)V"),
+            (
+                "onTouch",
+                "(Landroid/view/View;Landroid/view/MotionEvent;)Z",
+            ),
+            ("run", "()V"),
+            ("onComplete", "(Lcom/google/android/gms/tasks/Task;)V"),
+        ] {
+            add(0x101, p.text(name), p.text(s), 0, &[])
+        }
     }
     let mut out = vec![0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 52];
     word(&mut out, 1 + p.0.len() as u16);
@@ -154,5 +176,5 @@ fn main() -> std::io::Result<()> {
     let dir = PathBuf::from(env::args_os().nth(1).expect("classes output directory"))
         .join("app/myexpenses");
     fs::create_dir_all(&dir)?;
-    fs::write(dir.join("MainActivity.class"), out)
+    fs::write(dir.join(format!("{name}.class")), out)
 }

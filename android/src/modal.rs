@@ -88,6 +88,7 @@ impl Page {
         match self {
             Welcome | Main => "My Expenses",
             Appearance => "Appearance",
+            Updates => "App updates",
             Backup => "Backup & sync",
             Budget => "Monthly budget",
             Currency => "Choose currency",
@@ -306,7 +307,11 @@ impl Ui<'_, '_> {
         } else {
             0
         };
-        let title = s.page.title();
+        let title = if s.page == Page::Updates && s.updates.automatic {
+            "Update available"
+        } else {
+            s.page.title()
+        };
         let nested = matches!(
             s.page,
             Page::Currency | Page::Restore | Page::Copy | Page::SignOut | Page::Conflict
