@@ -2,11 +2,11 @@
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Public releases](https://github.com/ELMAHDI-p/my-expenses-android/releases) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v2.6.3/My-Expenses-2.6.3.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v2.6.3) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. The local 2.6.3 APK uses version code 14.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.6.3 uses version code 14.
 
 Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1 or 2.6.2 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
@@ -24,7 +24,7 @@ The check uses the public GitHub API without a token. GitHub receives a standard
 
 ### Publishing compatible updates
 
-Increase the Android version code and keep the Cargo and Gradle version names in sync. Sign the universal APK with the same certificate as the existing installation. Publish a stable release on [ELMAHDI-p/my-expenses-android](https://github.com/ELMAHDI-p/my-expenses-android/releases) and mark it latest. Use a numeric tag with two or three parts prefixed by v and attach the matching APK. For example, tag `v2.6.2` pairs with `My-Expenses-2.6.2.apk`. Drafts, prereleases, mismatched links and unfinished uploads are ignored. Users of versions before 2.6.2 need to install an update with this feature manually once.
+Increase the Android version code and keep the Cargo and Gradle version names in sync. Sign the universal APK with the same certificate as the existing installation. Publish a stable release on [ELMAHDI-p/my-expenses-android](https://github.com/ELMAHDI-p/my-expenses-android/releases) and mark it latest. Use a numeric tag with two or three parts prefixed by v and attach the matching APK. For example, tag `v2.6.3` pairs with `My-Expenses-2.6.3.apk`. Drafts, prereleases, mismatched links and unfinished uploads are ignored. Users of versions before 2.6.2 need to install an update with this feature manually once.
 
 ## Budget and currency
 
