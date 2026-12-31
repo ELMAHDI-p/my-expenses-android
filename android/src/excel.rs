@@ -1,7 +1,7 @@
 //! v1.2 workbook. The XML templates contain only the original layouts, print settings,
 //! styles, chart structure and relationships. Rows and chart caches are built in Rust.
 use crate::{model::*, Result};
-use chrono::Datelike;
+use chrono::{Datelike, Timelike};
 use std::{
     collections::HashMap,
     fmt::Write as _,
@@ -135,7 +135,7 @@ fn num(v: impl std::fmt::Display, style: u8) -> Cell {
     Value(style, format!("><v>{v}</v>"))
 }
 const SHEETS: [&str; 4] = ["Summary", "Entries", "Daily", "Monthly"];
-const FIELDS: [&str; 4] = ["Date", "Category", "Description", "Amount"];
+const FIELDS: [&str; 5] = ["Date", "Category", "Description", "Amount", "Added at"];
 // Match translated table headers and quoted sheet names without performing
 // substitutions on the contents of user note or category cells.
 fn formula(f: &str) -> String {
@@ -309,17 +309,7 @@ impl<'a> Report<'a> {
             )],
         );
         rows.row(4, 6, []);
-        rows.row(
-            5,
-            26,
-            [
-                crate::i18n::tr("Date"),
-                crate::i18n::tr("Category"),
-                crate::i18n::tr("Description"),
-                crate::i18n::tr("Amount"),
-            ]
-            .map(|x| txt(x, 5)),
-        );
+        rows.row(5, 26, FIELDS.map(|key| txt(crate::i18n::tr(key), 5)));
         let names: HashMap<_, _> = self
             .book
             .cats
@@ -348,6 +338,13 @@ impl<'a> Report<'a> {
                     txt(name, 13 + f),
                     txt(note, 14 + f),
                     num(cash(e.value()), 15 + f),
+                    // Keep the accounting date an integer for SUMIF and COUNTIF.
+                    // Store a separate sortable Excel local date-time, to the second.
+                    e.added().map_or(Skip, |t| {
+                        let value = f64::from(serial(t.date_naive()))
+                            + f64::from(t.num_seconds_from_midnight()) / 86400.;
+                        num(value, 47 + (i % 2) as u8)
+                    }),
                 ],
             );
         }
@@ -734,6 +731,8 @@ mod tests {
         assert!(empty.days().contains("A1:F34"));
         b.entries.push(Entry {
             id: "one".into(),
+            added_at: Some("2026-12-12T19:05:07+01:00".parse().unwrap()),
+            legacy_added_at: None,
             date: m,
             cat: b.first(),
             amt: 3.25,
@@ -744,6 +743,15 @@ mod tests {
             .log()
             .unwrap()
             .contains(">=1+2 &amp;_x005F_x000D_</t>"));
+        let stamp = serial("2026-12-12".parse().unwrap()) as f64 + 68707.0 / 86400.;
+        assert!(report
+            .log()
+            .unwrap()
+            .contains(&format!(r#"r="E6" s="47"><v>{stamp}</v>"#)));
+        assert!(report
+            .log()
+            .unwrap()
+            .contains(&format!(r#"r="A6" s="12"><v>{}</v>"#, serial(m))));
         assert!(report.chart().contains("Daily!$C$5:$C$33"));
         assert!(report.summary().contains("B4/11"));
         let bytes = workbook(&b, m, made).unwrap();

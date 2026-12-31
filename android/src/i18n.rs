@@ -187,6 +187,22 @@ pub fn date(d: Day, pattern: &str) -> String {
         .replace("%d", &format!("{:02}", d.day()))
         .replace(", ", if rtl() { "، " } else { ", " })
 }
+/// A date picker changes the accounting day, never the time the user saved.
+pub fn entry_stamp(day: Day, added: crate::model::AddedAt) -> String {
+    let time = added.format("%H:%M:%S");
+    if day == added.date_naive() {
+        return time.to_string();
+    }
+    let when = date(
+        added.date_naive(),
+        if added.year() == day.year() {
+            "%d %b"
+        } else {
+            "%d %b %Y"
+        },
+    );
+    phrase("Added {}", &[&format!("{when} · {time}")])
+}
 pub fn stamp(e: &Env, ms: u64, year: bool) -> Result<String> {
     let d = e.date(ms, "yyyy-MM-dd")?.parse::<Day>()?;
     let time = e.date(ms, "HH:mm")?;
@@ -266,6 +282,22 @@ mod tests {
         select("en");
     }
     #[test]
+    fn time_of_entry_and_backdated_labels() {
+        let added = "2026-12-12T00:05:07+01:00"
+            .parse::<crate::model::AddedAt>()
+            .unwrap();
+        for code in ["en", "fr", "ar", "ary"] {
+            select(code);
+            assert_eq!(entry_stamp(added.date_naive(), added), "00:05:07");
+            let label = entry_stamp("2025-12-12".parse().unwrap(), added);
+            assert!(label.contains("2026") && label.contains("00:05:07"));
+            if code != "en" {
+                assert!(!label.contains("Added"));
+            }
+        }
+        select("en");
+    }
+    #[test]
     fn reports_keep_notes_and_translated_formula_references() {
         use crate::model::{Book, Entry};
         use std::io::{Cursor, Read};
@@ -274,6 +306,8 @@ mod tests {
         let note = "Coffee 123 · خبز · Journal[Date] · Daily!test";
         b.entries.push(Entry {
             id: "demo".into(),
+            added_at: Some("2026-12-12T19:05:07+01:00".parse().unwrap()),
+            legacy_added_at: None,
             cat: b.first(),
             date: day,
             amt: 12.5,
@@ -296,6 +330,9 @@ mod tests {
             let logs = part("xl/worksheets/sheet2.xml");
             let days = part("xl/worksheets/sheet3.xml");
             let chart = part("xl/charts/chart1.xml");
+            let table = part("xl/tables/table1.xml");
+            assert!(table.contains("A5:E6") && table.contains(tr("Added at")));
+            assert!(logs.contains(tr("Added at")) && logs.contains(r#"r="E6" s="47""#));
             assert!(workbook.contains(tr("Entries")));
             assert!(logs.contains(note) && logs.contains(tr("Bread")));
             assert_eq!(logs.contains("rightToLeft=\"1\""), rtl());

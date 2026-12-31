@@ -180,6 +180,28 @@ pub struct App {
     export: Option<(&'static str, Book, Day)>,
     report: Option<(&'static str, String, Receiver<bool>)>,
 }
+fn device_zone<'a>(e: &Env<'a>) -> Result<Obj<'a>> {
+    e.static_obj(
+        "java/util/TimeZone",
+        "getDefault",
+        "()Ljava/util/TimeZone;",
+        &[],
+    )
+}
+fn local_time(e: &Env, zone: &Obj, ms: i64) -> Result<AddedAt> {
+    let offset = e.call(zone, "getOffset", "(J)I", &[ms.into()])?.i()?;
+    local_instant(ms, offset).ok_or_else(|| "Invalid device time.".into())
+}
+fn load_book(e: &Env, raw: &str) -> Result<Book> {
+    let mut book = Book::parse(raw)?;
+    let zone = device_zone(e)?;
+    for entry in &mut book.entries {
+        if let Some(ms) = entry.legacy_millis() {
+            entry.legacy_added_at = Some(local_time(e, &zone, ms)?);
+        }
+    }
+    Ok(book)
+}
 fn today(e: &Env) -> Result<Day> {
     Ok(e.date(now(), "yyyy-MM-dd")?.parse()?)
 }
@@ -205,7 +227,7 @@ impl App {
         let book = if raw.is_empty() {
             Book::default()
         } else {
-            Book::parse(&raw)?
+            load_book(e, &raw)?
         };
         let day = today(e)?;
         let theme = e.get(&appearance, "theme", "system")?;
@@ -380,14 +402,23 @@ impl App {
             if let Some(entry) = self.book.entries.last() {
                 let amount = self.book.money(cents(entry.amt));
                 let name = self.book.category(&entry.cat).display();
+                let detail = match entry.added() {
+                    Some(at) => format!("{name}  ·  {}", at.format("%H:%M:%S")),
+                    None => name.to_owned(),
+                };
                 if ui
-                    .notice(crate::i18n::tr("Expense added"), name, Some(&amount), false)
+                    .notice(
+                        crate::i18n::tr("Expense added"),
+                        &detail,
+                        Some(&amount),
+                        false,
+                    )
                     .is_err()
                 {
                     e.clear();
                     let _ = e.toast(
                         a,
-                        &format!("{} · {name} · {amount}", crate::i18n::tr("Expense added")),
+                        &format!("{} · {detail} · {amount}", crate::i18n::tr("Expense added")),
                     );
                 }
             }
@@ -713,8 +744,11 @@ impl App {
                         &crate::i18n::phrase("Enter at least 0.01 {}.", &[&self.book.unit()]),
                     );
                 }
+                let added_at = local_time(e, &device_zone(e)?, now() as i64)?;
                 let mut b = self.book.clone();
                 b.entries.push(Entry {
+                    added_at: Some(added_at),
+                    legacy_added_at: None,
                     id: unique('e'),
                     cat: self.selected.clone(),
                     date: self.day,
@@ -1389,7 +1423,7 @@ impl App {
                         )?;
                         let text = String::from_utf8(j.stream_read(&input)?)?;
                         return Ok(Done::Imported(
-                            Book::parse(&text)
+                            load_book(j, &text)
                                 .map_err(|_| "Choose a valid JSON backup up to 16 MB.")?,
                         ));
                     }

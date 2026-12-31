@@ -1,16 +1,22 @@
-# My Expenses 2.8.0 for Android
+# My Expenses 2.8.1 for Android
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v2.8.0/My-Expenses-2.8.0.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v2.8.0) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Public releases](https://github.com/ELMAHDI-p/my-expenses-android/releases) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.8.0 uses version code 16.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.8.1 uses version code 17.
 
-Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2, 2.6.3 or 2.7.0 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2, 2.6.3, 2.7.0 or 2.8.0 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
 The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
+
+## Time of entry
+
+The confirmation, daily list and History show when you saved a purchase, down to the second. You can search History by time, for example 09:15. If you pick another expense date, the list also shows the date you entered it. The selected expense date still determines the budget and the daily totals.
+
+New records keep the original local time and UTC offset in the optional JSON field **addedAt**. This survives backup and restore. Earlier versions encoded the instant in the expense ID without its time zone. For recognized IDs the app uses the viewing phone’s time zone at that instant. Other old records show no time. The PDF log and Excel Entries sheet include the time of entry separately from the expense date.
 
 ## Languages
 

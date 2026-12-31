@@ -4,6 +4,7 @@ use crate::{paint::Pen, platform::*, view::*, Result};
 
 pub const ADD: &str = "M5 3H18Q21 3 21 6V18Q21 21 18 21H6Q3 21 3 18V6Q3 3 5 3Z M12 8V16 M8 12H16";
 pub const STATS: &str = "M3 21H21 M5 17V11 M12 17V3 M19 17V7";
+pub const TIME: &str = "M12 2A10 10 0 1 1 12 22A10 10 0 1 1 12 2Z M12 6V12L16 14";
 pub const CLOCK: &str = "M3 10C5 0 21 1 21 12C21 22 7 25 3 15M2 5V10H7M12 7V12L16 14";
 pub const CLOUD: &str =
     "M7 19H6C0 19 0 11 5 10C6 2 18 2 19 11C24 12 23 19 18 19H17 M9 14L12 11L15 14M12 11V21";

@@ -82,6 +82,8 @@ Newest ↓	Récents ↓	الأحدث ↓	الجداد ↓
 {} results  ·  {}	Résultats  {}  ·  {}	النتائج  {}  ·  {}	النتائج  {}  ·  {}
 Clear filters	Effacer les filtres	إزالة عوامل التصفية	حيّد الفيلترات
 Exports include unfiltered records.	Les exports incluent toutes les données sans filtre.	تشمل الملفات المُصدّرة السجلات قبل التصفية.	الملفات اللي غادي تخرّج فيها السجلات كاملين بلا فيلتر.
+{} expense in {} day	{} dépense sur {} jour	المصروفات  {}  ·  الأيام  {}	المصاريف  {}  ·  الأيام  {}
+{} expenses in {} day	{} dépenses sur {} jour	المصروفات  {}  ·  الأيام  {}	المصاريف  {}  ·  الأيام  {}
 {} expenses in {} days	Dépenses  {}  ·  Jours  {}	المصروفات  {}  ·  الأيام  {}	المصاريف  {}  ·  الأيام  {}
 Expand all	Tout déplier	توسيع الكل	حلّ الكل
 Collapse all	Tout replier	طي الكل	سدّ الكل
@@ -347,6 +349,10 @@ Amount	Montant	المبلغ	المبلغ
 Share	Part	النسبة	النسبة
 Expense log	Journal des dépenses	سجل المصروفات	سجل المصاريف
 Date	Date	التاريخ	التاريخ
+Added at	Heure d’ajout	وقت الإضافة	وقت التسجيل
+Added {}	Ajout le {}	أُضيفت في {}	تسجّل فـ {}
+Added at {}	Ajout à {}	أُضيفت الساعة {}	تسجّل مع {}
+Invalid device time.	Heure du téléphone incorrecte.	وقت الهاتف غير صالح.	الوقت ديال التليفون ماشي صحيح.
 Description	Description	الوصف	التفاصيل
 Page total	Total de la page	مجموع الصفحة	مجموع الصفحة
 Monthly report in {}	Rapport mensuel en {}	التقرير الشهري بعملة {}	تقرير الشهر بـ {}

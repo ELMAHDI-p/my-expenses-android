@@ -1125,6 +1125,16 @@ impl<'e, 'l> Ui<'e, 'l> {
             self.category_badge(&r, cat)?;
             let col = self.col(&r, FLEX)?;
             self.label(&col, cat.display(), 15, self.ink, true, FILL)?;
+            if let Some(added) = x.added() {
+                let text = crate::i18n::entry_stamp(x.date, added);
+                let stamp = self.label(&col, &text, 12, self.dim, false, FILL)?;
+                self.pad(&stamp, 3, 1)?;
+                self.icon(&stamp, art::TIME, self.dim, 13, false)?;
+                self.int(&stamp, "setCompoundDrawablePadding", self.px(4))?;
+                if added.date_naive() == x.date {
+                    self.desc(&stamp, &crate::i18n::phrase("Added at {}", &[&text]))?;
+                }
+            }
             if !x.note().is_empty() {
                 self.label(&col, x.note(), 13, self.dim, false, FILL)?;
             }
@@ -1271,12 +1281,15 @@ impl<'e, 'l> Ui<'e, 'l> {
             if !term.is_empty()
                 && !normalize_number(
                     &format!(
-                        "{} {} {} {} {:.2}",
+                        "{} {} {} {} {:.2} {}",
                         s.book.category(&x.cat).display(),
                         s.book.category(&x.cat).name,
                         x.note(),
                         s.book.money(x.value()),
-                        x.amt
+                        x.amt,
+                        x.added()
+                            .map(|t| t.format("%H:%M:%S").to_string())
+                            .unwrap_or_default()
                     )
                     .to_lowercase(),
                 )
@@ -1304,7 +1317,14 @@ impl<'e, 'l> Ui<'e, 'l> {
         } else {
             self.label(
                 &r,
-                &crate::i18n::phrase("{} expenses in {} days", &[&count, &dates]),
+                &crate::i18n::phrase(
+                    match (count, dates) {
+                        (1, 1) => "{} expense in {} day",
+                        (_, 1) => "{} expenses in {} day",
+                        _ => "{} expenses in {} days",
+                    },
+                    &[&count, &dates],
+                ),
                 14,
                 self.dim,
                 true,
@@ -1334,7 +1354,11 @@ impl<'e, 'l> Ui<'e, 'l> {
             groups.reverse()
         }
         let mut shown = 0;
-        for (d, items) in groups {
+        for (d, mut items) in groups {
+            // Entries are appended in save order. Apply the day sort within each group too.
+            if !s.ascending {
+                items.reverse();
+            }
             let closed = s.folded.contains(&d);
             self.e.frame(|| {
                 let r = self.row(&c)?;

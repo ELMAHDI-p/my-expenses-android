@@ -729,8 +729,8 @@ impl<'a> Report<'a> {
         let mut height = 0;
         for e in &self.rows {
             let cat = categories[&e.cat];
-            let names = fonts.wrap(cat.cat.display(), 44.);
-            let notes = fonts.wrap(if e.note().is_empty() { "–" } else { e.note() }, 76.);
+            let names = fonts.wrap(cat.cat.display(), 42.);
+            let notes = fonts.wrap(if e.note().is_empty() { "–" } else { e.note() }, 53.);
             // Extra-long descriptions continue on the next page, charging the amount once.
             for first in (0..names.len().max(notes.len()).max(1)).step_by(55) {
                 let slice = |lines: &[String]| {
@@ -738,6 +738,7 @@ impl<'a> Report<'a> {
                 };
                 let row = LogRow {
                     date: e.date,
+                    added: e.added(),
                     names: slice(&names),
                     notes: slice(&notes),
                     color: cat.color,
@@ -793,8 +794,9 @@ impl<'a> Report<'a> {
         p.rect(12., 37., 186., 9., 1.7, SOFT);
         for (x, name) in [
             (15., crate::i18n::tr("Date")),
-            (45., crate::i18n::tr("Category")),
-            (97., crate::i18n::tr("Description")),
+            (40., crate::i18n::tr("Added at")),
+            (69., crate::i18n::tr("Category")),
+            (119., crate::i18n::tr("Description")),
         ] {
             p.text(x, 43., name, 8.5, true, VIOLET, Left, 29.);
         }
@@ -825,20 +827,44 @@ impl<'a> Report<'a> {
                 Left,
                 28.,
             );
-            p.dot(45., y + 4.7, 1.05, r.color);
+            if let Some(added) = r.added {
+                p.text(
+                    40.,
+                    baseline,
+                    &added.format("%H:%M:%S").to_string(),
+                    8.7,
+                    false,
+                    MUTED,
+                    Left,
+                    26.,
+                );
+                if added.date_naive() != r.date {
+                    p.text(
+                        40.,
+                        baseline + 4.,
+                        &added.format("%d/%m/%Y").to_string(),
+                        7.6,
+                        false,
+                        MUTED,
+                        Left,
+                        26.,
+                    );
+                }
+            }
+            p.dot(69., y + 4.7, 1.05, r.color);
             for (j, t) in r.names.iter().enumerate() {
-                p.text(48., baseline + 4. * j as f32, t, 9., false, INK, Left, 46.);
+                p.text(72., baseline + 4. * j as f32, t, 9., false, INK, Left, 44.);
             }
             for (j, t) in r.notes.iter().enumerate() {
                 p.text(
-                    97.,
+                    119.,
                     baseline + 4. * j as f32,
                     t,
                     9.,
                     false,
                     MUTED,
                     Left,
-                    76.,
+                    53.,
                 );
             }
             if let Some(n) = r.amount {
@@ -871,6 +897,7 @@ impl<'a> Report<'a> {
 }
 struct LogRow {
     date: Day,
+    added: Option<AddedAt>,
     names: Vec<String>,
     notes: Vec<String>,
     amount: Option<Money>,
@@ -878,7 +905,13 @@ struct LogRow {
 }
 impl LogRow {
     fn height(&self) -> usize {
-        9 + 4 * self.names.len().max(self.notes.len()).saturating_sub(1)
+        let extra_date = self.added.is_some_and(|t| t.date_naive() != self.date);
+        9 + 4 * self
+            .names
+            .len()
+            .max(self.notes.len())
+            .max(if extra_date { 2 } else { 1 })
+            .saturating_sub(1)
     }
 }
 pub fn pdf(b: &Book, m: Day, made: Day, palette: bool) -> Result<Vec<u8>> {
@@ -933,6 +966,8 @@ mod tests {
         assert!(pdf(&b, m, m, false).unwrap().starts_with(b"%PDF-"));
         b.entries.push(Entry {
             id: "a".into(),
+            added_at: Some("2026-12-12T19:05:07+01:00".parse().unwrap()),
+            legacy_added_at: None,
             date: m,
             cat: b.first(),
             amt: 2.5,

@@ -1,5 +1,5 @@
 use crate::Result;
-use chrono::{Datelike, NaiveDate};
+use chrono::{DateTime, Datelike, FixedOffset, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet},
@@ -149,16 +149,56 @@ impl Category {
         Ok(())
     }
 }
+pub type AddedAt = DateTime<FixedOffset>;
+
+/// Keep the offset in effect at the instant of saving, even after travel or a restore.
+pub fn local_instant(ms: i64, offset_ms: i32) -> Option<AddedAt> {
+    let offset = FixedOffset::east_opt(offset_ms / 1000)?;
+    Some(DateTime::<Utc>::from_timestamp_millis(ms)?.with_timezone(&offset))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Entry {
     pub id: String,
     pub date: Day,
+    #[serde(default, rename = "addedAt", skip_serializing_if = "Option::is_none")]
+    pub added_at: Option<AddedAt>,
+    // Pre-2.8.1 IDs carry an instant but no zone. Never write the viewing
+    // device's inferred offset into an older record or its backup.
+    #[serde(skip)]
+    pub legacy_added_at: Option<AddedAt>,
     pub cat: String,
     pub amt: f64,
     #[serde(default)]
     pub note: Option<String>,
 }
 impl Entry {
+    pub fn added(&self) -> Option<AddedAt> {
+        self.added_at.or(self.legacy_added_at)
+    }
+    pub fn legacy_millis(&self) -> Option<i64> {
+        if self.added().is_some() {
+            return None;
+        }
+        let key = self.id.strip_prefix('e')?;
+        if !key
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        {
+            return None;
+        }
+        let ms = match key.len() {
+            // Rust unique('e') used lowercase hexadecimal Unix nanoseconds.
+            16 => i64::from_str_radix(key, 16).ok()? / 1_000_000,
+            // Legacy HTML used Date.now().toString(36) and a 3-character suffix.
+            11 => i64::from_str_radix(&key[..8], 36).ok()?,
+            _ => return None,
+        };
+        // Only accept plausible app-era dates, never a short or arbitrary ID.
+        (1_577_836_800_000..4_102_444_800_000)
+            .contains(&ms)
+            .then_some(ms)
+    }
     pub fn note(&self) -> &str {
         self.note.as_deref().unwrap_or("")
     }
@@ -255,6 +295,7 @@ impl Book {
                     && ids.insert(&e.id)
                     && cats.contains(&e.cat)
                     && (100..=9999).contains(&e.date.year())
+                    && e.added_at.is_none_or(|t| (100..=9999).contains(&t.year()))
                     && valid_amount(e.amt)
                     && e.amt > 0.
             })
@@ -369,6 +410,50 @@ mod tests {
                 b.entries.len()
             )
         }
+    }
+    #[test]
+    fn creation_time_survives_restore_without_moving_the_expense() {
+        let mut book = Book::parse(SAMPLE).unwrap();
+        let added = local_instant(1_735_689_600_123, -3_600_000).unwrap();
+        assert_eq!(added.to_rfc3339(), "2024-12-31T23:00:00.123-01:00");
+        book.entries[0].added_at = Some(added);
+        book.entries[0].id = "e1816687ec7abd4c0".into();
+        let raw = serde_json::to_string(&book).unwrap();
+        assert!(raw.contains(r#""addedAt":"2024-12-31T23:00:00.123-01:00""#));
+        let restored = Book::parse(&raw).unwrap();
+        let row = &restored.entries[0];
+        assert_eq!(row.added().unwrap().to_rfc3339(), added.to_rfc3339());
+        assert_eq!(row.legacy_millis(), None);
+        assert_eq!(row.date.to_string(), "2024-02-29");
+        assert_eq!(restored.trend(row.date, 0)[28], 4550);
+        assert!(Book::parse(&raw.replace("23:00:00", "25:10:10")).is_err());
+    }
+    #[test]
+    fn original_id_times_are_display_only() {
+        let mut book = Book::parse(SAMPLE).unwrap();
+        let row = &mut book.entries[0];
+        for id in [
+            "e1",
+            "external-id",
+            "e00000000xyz",
+            "e1816687ec7abd4cx",
+            "e0000000😀",
+        ] {
+            row.id = id.into();
+            assert_eq!(row.legacy_millis(), None);
+        }
+        for id in ["em5d4rurfabc", "e1816687ec7abd4c0"] {
+            row.id = id.into();
+            assert_eq!(row.legacy_millis(), Some(1_735_689_600_123));
+        }
+        row.legacy_added_at = local_instant(row.legacy_millis().unwrap(), 3_600_000);
+        assert_eq!(
+            row.added().unwrap().to_rfc3339(),
+            "2025-01-01T01:00:00.123+01:00"
+        );
+        let json = serde_json::to_value(row).unwrap();
+        assert_eq!(json.as_object().unwrap().len(), 5);
+        assert!(json.get("addedAt").is_none());
     }
     #[test]
     fn protected_writes() {
