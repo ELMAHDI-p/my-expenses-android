@@ -36,6 +36,7 @@ pub struct Ui<'e, 'l> {
     strong: Obj<'l>,
     dp: f32,
     pub width: i32,
+    pub height: i32,
     pub bg: u32,
     pub card: u32,
     pub ink: u32,
@@ -45,6 +46,7 @@ pub struct Ui<'e, 'l> {
     pub red: u32,
     pub line: u32,
     pub actions: RefCell<Vec<Action>>,
+    pub action_base: i32,
 }
 impl<'e, 'l> Ui<'e, 'l> {
     pub fn new(e: &'e Env<'l>, a: &'e Obj<'l>, theme: &str) -> Result<Self> {
@@ -120,6 +122,7 @@ impl<'e, 'l> Ui<'e, 'l> {
             a,
             dp,
             width,
+            height: e.field(&cfg, "screenHeightDp", "I")?.i()?,
             bg,
             card,
             ink,
@@ -129,6 +132,7 @@ impl<'e, 'l> Ui<'e, 'l> {
             red,
             line,
             actions: RefCell::default(),
+            action_base: 1000,
         })
     }
     pub fn px(&self, n: i32) -> i32 {
@@ -272,11 +276,35 @@ impl<'e, 'l> Ui<'e, 'l> {
     }
     pub fn action(&self, v: &Obj, action: Action) -> Result {
         let mut actions = self.actions.borrow_mut();
-        self.listener(v, 1000 + actions.len() as i32)?;
+        self.listener(v, self.action_base + actions.len() as i32)?;
         actions.push(action);
         Ok(())
     }
     pub(crate) fn listener(&self, v: &Obj, id: i32) -> Result {
+        if self.action_base == crate::modal::ACTION_BASE
+            && id != crate::modal::OVERLAY
+            && self.motion_enabled
+        {
+            self.e.frame(|| {
+                let bg = self.e.obj(v, "getBackground", "()Landroid/graphics/drawable/Drawable;", &[])?;
+                if bg.is_null() {
+                    return Ok(());
+                }
+                let tint = if self.dark { 0x39dfd5ff } else { 0x30806adb };
+                let colors = self.e.static_obj(
+                    "android/content/res/ColorStateList",
+                    "valueOf",
+                    "(I)Landroid/content/res/ColorStateList;",
+                    &[tint.into()],
+                )?;
+                let ripple = self.e.make(
+                    "android/graphics/drawable/RippleDrawable",
+                    "(Landroid/content/res/ColorStateList;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;)V",
+                    &[(&colors).into(), (&bg).into(), (&Obj::null()).into()],
+                )?;
+                self.e.v(v, "setBackground", "(Landroid/graphics/drawable/Drawable;)V", &[(&ripple).into()])
+            })?;
+        }
         self.int(v, "setId", id)?;
         self.e.v(
             v,
@@ -364,6 +392,30 @@ impl<'e, 'l> Ui<'e, 'l> {
         set_text(self.e, &v, value)?;
         self.place(p, &v, w, WRAP, 2)
     }
+    pub(crate) fn restore_scroll(&self, scroll: &Obj, y: i32) -> Result {
+        // Before its first layout ScrollView clamps every offset to zero.
+        if y > 0 {
+            let offset = self.e.static_obj(
+                "java/lang/Integer",
+                "valueOf",
+                "(I)Ljava/lang/Integer;",
+                &[y.into()],
+            )?;
+            self.e.v(
+                scroll,
+                "setTag",
+                "(Ljava/lang/Object;)V",
+                &[(&offset).into()],
+            )?;
+            self.e.v(
+                scroll,
+                "addOnLayoutChangeListener",
+                "(Landroid/view/View$OnLayoutChangeListener;)V",
+                &[self.a.into()],
+            )?;
+        }
+        Ok(())
+    }
     pub fn render(&self, s: &App, y: i32) -> Result<usize> {
         let root = self.linear(true)?;
         self.int(&root, "setId", ROOT)?;
@@ -404,27 +456,7 @@ impl<'e, 'l> Ui<'e, 'l> {
         let fixed = self.actions.borrow().len();
         self.e.frame(|| self.month_values(&root, s))?;
         self.space(&body, 36)?;
-        // Before its first layout ScrollView clamps every offset to zero.
-        if y > 0 {
-            let offset = self.e.static_obj(
-                "java/lang/Integer",
-                "valueOf",
-                "(I)Ljava/lang/Integer;",
-                &[y.into()],
-            )?;
-            self.e.v(
-                &scroll,
-                "setTag",
-                "(Ljava/lang/Object;)V",
-                &[(&offset).into()],
-            )?;
-            self.e.v(
-                &scroll,
-                "addOnLayoutChangeListener",
-                "(Landroid/view/View$OnLayoutChangeListener;)V",
-                &[self.a.into()],
-            )?;
-        }
+        self.restore_scroll(&scroll, y)?;
         self.e.v(
             self.a,
             "setContentView",
@@ -489,6 +521,17 @@ pub extern "system" fn Java_app_myexpenses_MainActivity_onLayoutChange<'l>(
             "(Landroid/view/View$OnLayoutChangeListener;)V",
             &[(&a).into()],
         )?;
+        if e.call(&v, "getId", "()I", &[])?.i()? == ROOT {
+            let cover = find(&e, &a, crate::modal::OVERLAY)?;
+            if !cover.is_null()
+                && e.call(&v, "getWidth", "()I", &[])?.i()? > 0
+                && e.call(&v, "getHeight", "()I", &[])?.i()? > 0
+            {
+                let theme = e.get(&e.pref(&a, "appearance")?, "theme", "system")?;
+                Ui::new(&e, &a, &theme)?.backdrop(&v, &cover)?;
+            }
+            return Ok(());
+        }
         let offset = e.obj(&v, "getTag", "()Ljava/lang/Object;", &[])?;
         let y = e.call(&offset, "intValue", "()I", &[])?.i()?;
         e.v(&v, "scrollTo", "(II)V", &[0.into(), y.into()])

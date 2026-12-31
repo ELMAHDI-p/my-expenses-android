@@ -18,6 +18,7 @@
 !/android/res/raw/dm_sans_license.txt
 !/android/src/app.rs
 !/android/src/appearance.rs
+!/android/src/modal.rs
 !/android/src/chart.rs
 !/android/src/launch.rs
 !/android/src/drive.rs

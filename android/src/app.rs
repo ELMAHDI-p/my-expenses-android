@@ -1,7 +1,7 @@
 use crate::motion::Motion;
 use crate::{
-    appearance,
     drive::{self, Plan},
+    modal,
     model::*,
     platform::*,
     reports,
@@ -22,6 +22,7 @@ use std::{
 pub enum Page {
     Welcome,
     Main,
+    Appearance,
     Backup,
     Budget,
     Currency,
@@ -36,7 +37,7 @@ pub enum Page {
 }
 #[derive(Clone, Debug)]
 pub enum Action {
-    Appearance,
+    Theme(&'static str),
     Tab(usize),
     Open(Page),
     Back,
@@ -137,6 +138,8 @@ pub struct App {
     pub comparison: String,
     actions: Vec<Action>,
     fixed_actions: usize,
+    dialog_actions: Vec<Action>,
+    dialog_fixed: usize,
     pub plot: Option<crate::chart::Plot>,
     id: String,
     account: String,
@@ -251,6 +254,8 @@ impl App {
             export: None,
             actions: Vec::new(),
             fixed_actions: 0,
+            dialog_actions: Vec::new(),
+            dialog_fixed: 0,
             plot: None,
         })
     }
@@ -276,6 +281,18 @@ impl App {
         )
     }
     fn present<'l>(&mut self, e: &Env<'l>, a: &Obj<'l>, retain: bool, motion: Motion) -> Result {
+        if self.page.is_dialog() {
+            let mut ui = Ui::new(e, a, &self.theme)?;
+            ui.action_base = modal::ACTION_BASE;
+            ui.motion = if ui.motion_enabled {
+                motion
+            } else {
+                Motion::Still
+            };
+            self.dialog_fixed = ui.dialog(self, retain)?;
+            self.dialog_actions = ui.actions.into_inner();
+            return Ok(());
+        }
         let scroll = if retain {
             let v = find(e, a, SCROLL)?;
             if v.is_null() {
@@ -358,11 +375,20 @@ impl App {
         if ui.motion_enabled {
             ui.motion = Motion::Month(n.signum());
         }
-        ui.actions
-            .borrow_mut()
-            .extend_from_slice(&self.actions[..self.fixed_actions]);
-        ui.month_values(a, self)?;
-        self.actions = ui.actions.into_inner();
+        if self.page == Page::Dates {
+            ui.action_base = modal::ACTION_BASE;
+            ui.actions
+                .borrow_mut()
+                .extend_from_slice(&self.dialog_actions[..self.dialog_fixed]);
+            ui.month_values(&find(e, a, modal::OVERLAY)?, self)?;
+            self.dialog_actions = ui.actions.into_inner();
+        } else {
+            ui.actions
+                .borrow_mut()
+                .extend_from_slice(&self.actions[..self.fixed_actions]);
+            ui.month_values(a, self)?;
+            self.actions = ui.actions.into_inner();
+        }
         Ok(())
     }
     fn act<'l>(&mut self, e: &Env<'l>, a: &Obj<'l>, act: Action) -> Result {
@@ -384,11 +410,21 @@ impl App {
         };
         let old = (self.page, self.tab);
         let mut keep = true;
+        let mut apply = matches!(act, Pick(_) | Budget | Restore | Filter(_) | Skip);
         match act {
             Back => match self.page {
                 Page::Main if self.tab == 0 => return e.v(a, "finish", "()V", &[]),
                 Page::Main => self.tab = 0,
                 Page::Welcome => return self.act(e, a, Skip),
+                Page::Backup if self.busy && !self.id.is_empty() => {
+                    // An existing account can continue syncing in the background.
+                    // Defer conflicts to the next explicit review if the user leaves.
+                    self.manual = false;
+                    self.page = Page::Main;
+                }
+                Page::Backup if self.busy || self.pending.is_some() => {
+                    return e.toast(a, "Please wait for the current task.");
+                }
                 Page::Currency => self.page = Page::Budget,
                 Page::Color => {
                     self.page = Page::Categories;
@@ -401,9 +437,21 @@ impl App {
                 Page::Copy | Page::Conflict => {
                     self.snapshot = None;
                     self.busy = false;
-                    self.page = Page::Backup;
-                    self.label = "Backup".into();
-                    self.detail = "Sync cancelled. Copies unchanged.".into()
+                    self.page = if find(e, a, SCROLL)?.is_null() {
+                        Page::Welcome
+                    } else {
+                        Page::Backup
+                    };
+                    self.status(
+                        e,
+                        a,
+                        if self.id.is_empty() {
+                            "Backup"
+                        } else {
+                            "Drive"
+                        },
+                        "Sync cancelled. Copies unchanged.",
+                    )?
                 }
                 _ => self.page = Page::Main,
             },
@@ -449,7 +497,14 @@ impl App {
                 e.set(&e.pref(a, "appearance")?, &[], true)?;
                 self.page = Page::Main
             }
-            Appearance => return Ui::new(e, a, &self.theme)?.appearance(&self.theme),
+            Theme(mode) => {
+                if mode != self.theme {
+                    e.set(&e.pref(a, "appearance")?, &[("theme", mode)], false)?;
+                    self.theme = mode.into();
+                    apply = true;
+                }
+                self.page = Page::Main;
+            }
             Budget => {
                 let mut b = self.book.clone();
                 b.budget = amount(&self.edit)?;
@@ -737,8 +792,27 @@ impl App {
                 }
             }
         }
+        // Closing a picker leaves the old view tree, its actions and live
+        // inputs intact. Rebuild under the outgoing layer only after an edit.
+        if old.0.is_dialog() && self.page == Page::Main {
+            let cover = find(e, a, modal::OVERLAY)?;
+            self.dialog_actions.clear();
+            self.dialog_fixed = 0;
+            if apply {
+                self.present(e, a, true, Motion::Still)?;
+            }
+            if !cover.is_null() {
+                let ui = Ui::new(e, a, &self.theme)?;
+                if apply {
+                    dismiss(e, &cover)?;
+                    ui.layer(&find(e, a, 0x01020002)?, &cover, FILL)?;
+                }
+                return ui.dismiss_dialog(&cover);
+            }
+            return Ok(());
+        }
         let changed = old != (self.page, self.tab);
-        if changed && matches!(old.0, Page::Main | Page::Categories | Page::Budget) {
+        if changed && !self.page.is_dialog() && matches!(old.0, Page::Main | Page::Categories) {
             let scroll = find(e, a, SCROLL)?;
             if !scroll.is_null() {
                 self.offsets
@@ -788,11 +862,13 @@ impl App {
     fn status(&mut self, e: &Env, a: &Obj, label: &str, detail: &str) -> Result {
         self.label = label.into();
         self.detail = detail.into();
-        for (n, s) in [(STATUS, label), (DETAIL, detail)] {
-            let v = find(e, a, n)?;
-            if !v.is_null() {
-                set_text(e, &v, s)?
-            }
+        let badge = find(e, a, STATUS)?;
+        if !badge.is_null() {
+            set_text(e, &badge, label)?;
+        }
+        let cover = find(e, a, modal::OVERLAY)?;
+        if !cover.is_null() {
+            modal::refresh_status(e, &cover, self)?;
         }
         Ok(())
     }
@@ -1105,6 +1181,9 @@ impl App {
             }
         }
     }
+    pub fn connecting(&self) -> bool {
+        self.busy && self.snapshot.is_none()
+    }
     pub fn has_cloud(&self) -> bool {
         self.snapshot.as_ref().is_some_and(|s| !s.remote.is_empty())
     }
@@ -1211,10 +1290,7 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                 }
                 Event::Resume => {
                     s.leaving = false;
-                    if std::mem::take(&mut s.reopen)
-                        && s.page == Page::Main
-                        && find(&e, &a, appearance::OVERLAY)?.is_null()
-                    {
+                    if std::mem::take(&mut s.reopen) && s.page == Page::Main {
                         Ui::new(&e, &a, &s.theme)?.intro()?;
                     }
                     s.foreground = true;
@@ -1226,40 +1302,37 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                 }
                 Event::Config => {
                     s.capture(&e, &a)?;
+                    let page = s.page;
+                    if page.is_dialog() && !find(&e, &a, SCROLL)?.is_null() {
+                        s.page = Page::Main;
+                        let result = s.draw(&e, &a, true, false);
+                        s.page = page;
+                        result?;
+                    }
                     s.draw(&e, &a, true, false)
                 }
-                Event::Back => {
-                    let dialog = find(&e, &a, appearance::OVERLAY)?;
-                    if dialog.is_null() {
-                        s.act(&e, &a, Action::Back)
-                    } else {
-                        appearance::close(&e, &a, &dialog)
-                    }
-                }
+                Event::Back => s.act(&e, &a, Action::Back),
                 Event::Click(v) => {
                     let i = e.call(&v, "getId", "()I", &[])?.i()?;
                     if i == crate::launch::INTRO {
                         return dismiss(&e, &v);
                     }
-                    let dialog = find(&e, &a, appearance::OVERLAY)?;
-                    if !dialog.is_null() {
-                        if let Some(mode) = appearance::choice(i) {
-                            if mode != s.theme {
-                                s.capture(&e, &a)?;
-                                e.set(&e.pref(&a, "appearance")?, &[("theme", mode)], false)?;
-                                s.theme = mode.into();
-                                appearance::close(&e, &a, &dialog)?;
-                                return s.draw(&e, &a, true, false);
+                    let action = if s.page.is_dialog() {
+                        if matches!(i, modal::OVERLAY | modal::CLOSE) {
+                            // Empty space on the first launch never chooses a profile.
+                            if i == modal::OVERLAY && s.page == Page::Welcome {
+                                return Ok(());
                             }
-                        } else if !matches!(i, appearance::OVERLAY | appearance::CLOSE) {
-                            return Ok(());
+                            return s.act(&e, &a, Action::Back);
                         }
-                        return appearance::close(&e, &a, &dialog);
-                    }
-                    if i == STATUS {
-                        return s.act(&e, &a, Action::Open(Page::Backup));
-                    }
-                    if let Some(action) = s.actions.get((i - 1000) as usize).cloned() {
+                        s.dialog_actions.get((i - modal::ACTION_BASE) as usize)
+                    } else {
+                        if i == STATUS {
+                            return s.act(&e, &a, Action::Open(Page::Backup));
+                        }
+                        s.actions.get((i - 1000) as usize)
+                    };
+                    if let Some(action) = action.cloned() {
                         sync_event = matches!(
                             action,
                             Action::Connect | Action::Sync | Action::Resolve(_) | Action::Copy(_)

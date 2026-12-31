@@ -22,8 +22,34 @@ impl Ui<'_, '_> {
     pub(crate) fn tween(&self, v: &Obj, key: &str, values: &[f32], delay: i64, ms: i64) -> Result {
         self.animate_property(v, key, values, delay, ms, false)
     }
+    pub(crate) fn resize_dialog(&self, cover: &Obj) -> Result {
+        if !self.motion_enabled {
+            return Ok(());
+        }
+        let bounds = self.e.make("android/transition/ChangeBounds", "()V", &[])?;
+        self.e.v(
+            &bounds,
+            "setDuration",
+            "(J)Landroid/transition/Transition;",
+            &[215i64.into()],
+        )?;
+        self.e.v(
+            &bounds,
+            "addTarget",
+            "(I)Landroid/transition/Transition;",
+            &[crate::modal::PANEL.into()],
+        )?;
+        self.e.begin_transition(cover, &bounds)
+    }
     pub(crate) fn fade_intro(&self, v: &Obj) -> Result {
         self.animate_property(v, "alpha", &[1., 0.], 1490, 410, true)
+    }
+    pub(crate) fn fade_out(&self, v: &Obj) -> Result {
+        let alpha = self.e.call(v, "getAlpha", "()F", &[])?.f()?;
+        if !self.motion_enabled || alpha <= 0.01 {
+            return crate::view::dismiss(self.e, v);
+        }
+        self.animate_property(v, "alpha", &[alpha, 0.], 0, 145, true)
     }
     fn animate_property(
         &self,

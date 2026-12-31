@@ -1,14 +1,14 @@
-# My Expenses 2.5 for Android
+# My Expenses 2.6 for Android
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v2.5/My-Expenses-2.5.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v2.5) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.5 uses version code 10.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. The local 2.6 APK uses version code 11.
 
-Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3 or 2.4 without uninstalling it. The GitHub APK uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4 or 2.5 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
 The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
 
@@ -18,9 +18,15 @@ Tap the pencil on the budget card or the unit beside a new amount. Choose a curr
 
 Clear empties the amount field without deleting a record. To change a category colour, open Manage, tap the coloured dot, drag across the colour field and hue strip, then tap Apply colour. You can also type a hex code or use a quick colour.
 
+## Backup and sync
+
+On the first launch, select Continue with Google or Skip for now. The welcome window uses a blurred illustration. To connect later, tap Backup in the header. The same button shows the sync status once connected. Select Sync now to check Drive, or use Save JSON backup and Restore backup for local files. The app asks before replacing any records. Android opens its own account and file pickers.
+
 ## Design and motion
 
 The first launch shows a wallet, dropping coins and a sunrise over the Atlas mountains. On later launches a coin drops into a wallet above the city. The opening animation lasts about 1.9 seconds at normal speed. Tap anywhere to skip. The scene also plays when you reopen a main screen after leaving for the home screen. Dark mode replaces the sun with a crescent. Android controls the duration and can disable motion. The old per-app switch no longer applies.
+
+Backup, sync, sign-out, restore and account decisions use the same centred window as the budget, currency, date and history category pickers. Short windows fit their contents. Longer ones scroll inside the window. Closing a picker without applying changes preserves the underlying page. The app redraws the blurred backdrop once when the window opens and reuses it across steps.
 
 Tap the moon icon to open Appearance over the current screen. The app blurs the background in memory. Select System, Light or Dark to apply the theme immediately. Tap the close icon, tap outside the panel or press Back to dismiss it. The app keeps unsaved text and your scroll position.
 
@@ -37,7 +43,7 @@ All application code is Rust. The Android SDK provides the Activity, native view
 | src/currency.rs, src/picker.rs | Offline currency catalogue and touch colour selection |
 | src/model.rs | Data model, money, dates, statistics, validation and atomic storage |
 | src/screens.rs, src/view.rs, src/paint.rs | Android screens, accessibility, themes and drawing |
-| src/appearance.rs | Centred theme picker and background blur |
+| src/modal.rs, src/appearance.rs | Shared windows, blur, sync feedback and theme choices |
 | src/chart.rs | Trend drawing, touch selection and value labels |
 | src/art.rs, src/motion.rs, src/launch.rs | Vector illustrations, icons and native Android property animations |
 | src/platform.rs | JNI calls into Android and Google Play services |

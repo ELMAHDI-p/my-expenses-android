@@ -116,6 +116,15 @@ impl<'a> Env<'a> {
     pub fn obj(&self, o: &Obj, n: &str, s: &str, args: &[Val]) -> Result<Obj<'a>> {
         Ok(self.call(o, n, s, args)?.l()?)
     }
+    pub(crate) fn begin_transition(&self, host: &Obj, transition: &Obj) -> Result {
+        self.0.borrow_mut().call_static_method(
+            "android/transition/TransitionManager",
+            "beginDelayedTransition",
+            "(Landroid/view/ViewGroup;Landroid/transition/Transition;)V",
+            &[host.into(), transition.into()],
+        )?;
+        Ok(())
+    }
     pub fn static_obj(&self, c: &str, n: &str, s: &str, args: &[Val]) -> Result<Obj<'a>> {
         Ok(self.0.borrow_mut().call_static_method(c, n, s, args)?.l()?)
     }

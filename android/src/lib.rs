@@ -6,6 +6,7 @@ mod currency;
 mod drive;
 mod excel;
 mod launch;
+mod modal;
 mod model;
 mod paint;
 mod picker;

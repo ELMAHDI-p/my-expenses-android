@@ -13,7 +13,7 @@ use crate::{
     view::*,
     Result,
 };
-use crate::{art, motion::Motion};
+use crate::{art, modal, motion::Motion};
 use chrono::{Datelike, Duration};
 use std::collections::{BTreeMap, HashSet};
 const MONTH: i32 = 130;
@@ -35,20 +35,7 @@ impl<'e, 'l> Ui<'e, 'l> {
         let r = self.row(&head)?;
         if s.page != Main {
             self.button(&r, "‹  Back", Back, WRAP, self.card, self.accent, 16)?;
-            let title = match s.page {
-                Backup => "Backup",
-                Budget => "Monthly budget",
-                Currency => "Choose currency",
-                Categories => "My categories",
-                Color => "Category colour",
-                Dates => "Expense date",
-                Filter => "Filter by category",
-                Restore => "Restore backup",
-                SignOut => "Sign out",
-                Copy => "Offline records",
-                Conflict => "Sync conflict",
-                _ => "",
-            };
+            let title = s.page.title();
             self.label(&r, title, 19, self.ink, true, FLEX)?;
             return Ok(());
         }
@@ -75,7 +62,7 @@ impl<'e, 'l> Ui<'e, 'l> {
             true,
             FLEX,
         )?;
-        let mode = self.button(&r, "", Action::Appearance, 44, self.card, self.accent, 14)?;
+        let mode = self.button(&r, "", Open(Appearance), 44, self.card, self.accent, 14)?;
         self.icon(&mode, art::THEME, self.accent, 22, true)?;
         self.desc(&mode, "Appearance")?;
         let badge = self.button(&r, &s.label, Open(Backup), WRAP, self.soft, self.accent, 13)?;
@@ -131,53 +118,89 @@ impl<'e, 'l> Ui<'e, 'l> {
         )
     }
     fn status_line(&self, p: &Obj, s: &App) -> Result {
-        let v = self.label(p, &s.detail, 13, self.dim, false, FILL)?;
+        let row = self.row(p)?;
+        if self.motion_enabled {
+            let spinner = self.widget("android/widget/ProgressBar")?;
+            let tint = self.e.static_obj(
+                "android/content/res/ColorStateList",
+                "valueOf",
+                "(I)Landroid/content/res/ColorStateList;",
+                &[argb(self.accent).into()],
+            )?;
+            self.e.v(
+                &spinner,
+                "setIndeterminateTintList",
+                "(Landroid/content/res/ColorStateList;)V",
+                &[(&tint).into()],
+            )?;
+            self.int(&spinner, "setId", modal::WAIT)?;
+            self.place(&row, &spinner, 20, 20, 3)?;
+        }
+        let v = self.label(&row, &s.detail, 13, self.dim, false, FLEX)?;
+        self.int(&v, "setAccessibilityLiveRegion", 1)?;
         self.int(&v, "setId", DETAIL)
+    }
+    fn drive_button(&self, p: &Obj, s: &App) -> Result {
+        let a = if s.email.is_empty() { Connect } else { Sync };
+        let b = self.btn(p, "Google Drive", a, FILL, true)?;
+        self.pad(&b, 12, 11)?;
+        self.e.v(
+            &b,
+            "setTag",
+            "(Ljava/lang/Object;)V",
+            &[(&self.e.js(modal::PRIMARY)?).into()],
+        )
+    }
+    fn file_action(&self, p: &Obj, name: &str, path: &str, action: Action) -> Result {
+        let item = self.row(p)?;
+        self.shape(&item, self.bg, 15, Some(self.line))?;
+        self.pad(&item, 11, 10)?;
+        self.int(&item, "setMinimumHeight", self.px(52))?;
+        self.action(&item, action)?;
+        self.desc(&item, name)?;
+        let text = self.label(&item, name, 15, self.ink, true, FLEX)?;
+        self.int(&text, "setImportantForAccessibility", 2)?;
+        self.icon(&text, path, self.accent, 20, false)?;
+        self.int(&text, "setCompoundDrawablePadding", self.px(12))?;
+        let arrow = self.label(&item, "›", 21, self.dim, true, WRAP)?;
+        self.int(&arrow, "setImportantForAccessibility", 2)
     }
     pub fn body(&self, p: &Obj, s: &App) -> Result {
         match s.page {
+            Appearance => self.appearance(p, &s.theme)?,
             Welcome => {
-                self.space(p, 15)?;
-                let hero =
-                    self.stack(p, ((self.width.min(680) - 24) * 780 / 900).clamp(214, 405))?;
+                let hero = self.stack(
+                    p,
+                    ((self.width.min(416) - if self.width < 350 { 56 } else { 80 }) * 780 / 900)
+                        .clamp(163, 292),
+                )?;
                 self.scene(&hero, true)?;
-                let c = self.col(p, FILL)?;
-                self.pad(&c, 12, 17)?;
-                self.space(&c, 10)?;
-                self.label(&c, "My Expenses", 35, self.ink, true, FILL)?;
-                self.space(&c, 7)?;
-                self.label(&c,"Track your spending in your preferred currency. Connect Google Drive to keep a private backup and restore it on another phone.",17,self.dim,false,FILL)?;
-                self.space(&c, 23)?;
-                let google = self.btn(&c, "Continue with Google", Connect, FILL, true)?;
-                self.pad(&google, 18, 12)?;
-                self.icon(&google, art::CLOUD, WHITE, 21, false)?;
-                self.space(&c, 5)?;
-                self.btn(&c, "Skip for now", Skip, FILL, false)?;
-                let status = self.label(
-                    &c,
-                    if s.detail == "Saved on this phone" {
-                        ""
-                    } else {
-                        &s.detail
-                    },
-                    13,
+                self.space(p, 14)?;
+                let title = self.label(p, "My Expenses", 27, self.ink, true, FILL)?;
+                self.int(&title, "setGravity", 17)?;
+                let sub = self.label(
+                    p,
+                    "Keep your expenses on this phone or use Google Drive to sync across devices.",
+                    15,
                     self.dim,
                     false,
                     FILL,
                 )?;
-                self.int(&status, "setId", DETAIL)?;
+                self.int(&sub, "setGravity", 17)?;
+                self.space(p, 12)?;
+                self.status_line(p, s)?;
+                self.drive_button(p, s)?;
+                self.space(p, 4)?;
+                self.btn(p, "Skip for now", Skip, FILL, false)?;
                 self.button(
-                    &c,
+                    p,
                     "Privacy policy",
                     Privacy,
                     FILL,
-                    self.bg,
+                    self.card,
                     self.accent,
                     14,
                 )?;
-                if self.motion.entry() {
-                    self.reveal(&c, 160)?;
-                }
             }
             Main => match s.tab {
                 0 => self.entry(p, s)?,
@@ -185,7 +208,7 @@ impl<'e, 'l> Ui<'e, 'l> {
                 _ => self.history(p, s)?,
             },
             Dates => {
-                let c = self.card(p, self.card)?;
+                let c = self.col(p, FILL)?;
                 self.month_control(&c, s.picker)?;
                 self.calendar_shell(&c)?;
                 let r = self.row(&c)?;
@@ -193,7 +216,7 @@ impl<'e, 'l> Ui<'e, 'l> {
                 self.btn(&r, "Today", Today(0), FLEX, true)?;
             }
             Budget => {
-                let c = self.card(p, self.card)?;
+                let c = self.col(p, FILL)?;
                 self.title(&c, "Monthly limit")?;
                 let r = self.row(&c)?;
                 self.field(&r, EDIT, "0.00", &s.edit, true, FLEX)?;
@@ -217,14 +240,29 @@ impl<'e, 'l> Ui<'e, 'l> {
                     false,
                 )?;
                 self.desc(&button, "Change currency")?;
-                self.info(&c,"One budget and currency apply to all months. Changing currency keeps the same numbers without conversion.")?;
+                self.space(&c, 6)?;
+                self.info(
+                    &c,
+                    "Applies to all months. Changing the currency keeps the same amounts.",
+                )?;
                 self.space(&c, 12)?;
                 self.btn(&c, "Save budget", Action::Budget, FILL, true)?;
             }
             Currency => {
-                let c = self.card(p, self.card)?;
+                let c = self.col(p, FILL)?;
                 let r = self.row(&c)?;
-                self.field(&r, QUERY, "Code or name", &s.unit_query, false, FLEX)?;
+                self.field(
+                    &r,
+                    QUERY,
+                    if self.width < 350 {
+                        "Currency"
+                    } else {
+                        "Code or name"
+                    },
+                    &s.unit_query,
+                    false,
+                    FLEX,
+                )?;
                 self.btn(&r, "Search", Action::FindUnit, WRAP, true)?;
                 let choices = crate::currency::choices(&s.unit_query);
                 if choices.is_empty() {
@@ -255,7 +293,11 @@ impl<'e, 'l> Ui<'e, 'l> {
                 }
             }
             Categories | Filter => {
-                let c = self.card(p, self.card)?;
+                let c = if s.page == Categories {
+                    self.card(p, self.card)?
+                } else {
+                    self.col(p, FILL)?
+                };
                 if s.page == Categories {
                     self.field(&c, EDIT, "New category", &s.edit, false, FILL)?;
                     self.btn(&c, "Create category", Create, FILL, true)?;
@@ -341,58 +383,104 @@ impl<'e, 'l> Ui<'e, 'l> {
                 }
             }
             Backup => {
-                let c = self.card(p, self.card)?;
-                self.title(&c, "Google Drive")?;
+                self.space(p, 6)?;
+                let drive = self.col(p, FILL)?;
+                self.shape(&drive, self.bg, 18, Some(self.line))?;
+                self.pad(&drive, 12, 12)?;
+                let h = self.label(&drive, "Google Drive", 18, self.ink, true, FILL)?;
+                self.icon(&h, art::CLOUD, self.accent, 23, false)?;
+                self.space(&drive, 3)?;
                 if !s.email.is_empty() {
-                    self.label(&c, &s.email, 15, self.accent, true, FILL)?;
-                }
-                self.info(&c,"Connect the same Google account on another phone to restore your expenses, categories and budget.")?;
-                self.status_line(&c, s)?;
-                self.space(&c, 9)?;
-                if s.email.is_empty() {
-                    self.btn(&c, "Connect Google account", Connect, FILL, true)?;
+                    self.label(&drive, &s.email, 14, self.accent, true, FILL)?;
                 } else {
-                    self.btn(&c, "Sync now", Sync, FILL, true)?;
-                    self.btn(&c, "Sign out", Open(SignOut), FILL, false)?;
+                    self.info(
+                        &drive,
+                        "Use the same Google account to restore your expenses on another phone.",
+                    )?;
                 }
-                let c = self.card(p, self.card)?;
-                self.title(&c, "Local backup")?;
-                self.info(
-                    &c,
-                    "Keep exported files private. They contain your amounts and notes.",
+                self.status_line(&drive, s)?;
+                self.space(&drive, 8)?;
+                self.drive_button(&drive, s)?;
+                if !s.email.is_empty() {
+                    self.button(
+                        &drive,
+                        "Sign out",
+                        Open(SignOut),
+                        FILL,
+                        self.bg,
+                        self.accent,
+                        14,
+                    )?;
+                }
+                self.space(p, 14)?;
+                self.title(p, "Local backup")?;
+                self.info(p, "Keep your file private. It includes amounts and notes.")?;
+                self.space(p, 8)?;
+                self.file_action(
+                    p,
+                    "Save JSON backup",
+                    "M12 3V15M7 10L12 15L17 10M4 15V19Q4 21 6 21H18Q20 21 20 19V15",
+                    Export("json"),
                 )?;
-                self.btn(&c, "Save JSON backup", Export("json"), FILL, false)?;
-                self.btn(&c, "Restore backup", Import, FILL, false)?;
-                self.button(p, "Privacy policy", Privacy, FILL, self.bg, self.accent, 14)?;
+                self.space(p, 7)?;
+                self.file_action(
+                    p,
+                    "Restore backup",
+                    "M12 15V3M7 8L12 3L17 8M4 15V19Q4 21 6 21H18Q20 21 20 19V15",
+                    Import,
+                )?;
+                self.button(
+                    p,
+                    "Privacy policy",
+                    Privacy,
+                    FILL,
+                    self.card,
+                    self.accent,
+                    14,
+                )?;
             }
             Restore | SignOut | Copy | Conflict => {
-                let c = self.card(p, self.card)?;
+                let c = self.col(p, FILL)?;
+                self.space(&c, 6)?;
                 match s.page {
                     Restore => {
                         self.title(&c, "Replace your records?")?;
                         self.info(&c,&format!("This backup contains {} expenses. It replaces this profile’s expenses, budget and categories. If connected, it will sync to Drive.",s.restore.as_ref().map_or(0,|r|r.entries.len())))?;
-                        self.btn(&c, "Replace and restore", Action::Restore, FILL, true)?;
+                        self.space(&c, 15)?;
+                        self.button(
+                            &c,
+                            "Replace and restore",
+                            Action::Restore,
+                            FILL,
+                            0xb32b4e,
+                            WHITE,
+                            16,
+                        )?;
                     }
                     SignOut => {
-                        self.title(&c, "Sign out of My Expenses?")?;
+                        self.label(&c, &s.email, 16, self.accent, true, FILL)?;
                         self.info(&c,"This stops sync. Unsynced changes may only be on this phone. Your account’s local copy stays separate from your offline records.")?;
-                        self.btn(&c, "Sign out", Action::SignOut, FILL, true)?;
+                        self.space(&c, 15)?;
+                        self.button(&c, "Sign out", Action::SignOut, FILL, 0xb32b4e, WHITE, 16)?;
                     }
                     Copy => {
                         self.title(&c, "Back up your offline records?")?;
                         self.info(&c, &s.comparison)?;
+                        self.space(&c, 15)?;
                         self.btn(&c, "Copy and sync", Action::Copy(true), FILL, true)?;
                         self.btn(&c, "Start empty", Action::Copy(false), FILL, false)?;
                     }
                     _ => {
                         self.title(&c, "Choose the copy to keep")?;
                         self.info(&c, &s.comparison)?;
+                        self.space(&c, 15)?;
                         self.btn(&c, "Use this phone", Resolve(true), FILL, true)?;
                         if s.has_cloud() {
                             self.btn(&c, "Use Drive", Resolve(false), FILL, false)?;
                         }
                     }
                 }
+                self.space(&c, 4)?;
                 self.btn(&c, "Cancel", Back, FILL, false)?;
             }
         }

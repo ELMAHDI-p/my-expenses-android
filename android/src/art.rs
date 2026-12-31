@@ -250,8 +250,11 @@ impl<'e, 'l> Ui<'e, 'l> {
         }
         for group in groups {
             self.e.frame(||{
-            let b=bitmap(self.e,900,height)?;
+            // Size independent transparent layers for the actual display.
+            let width=if welcome{self.px(self.width.min(416)-if self.width<350{56}else{80}).clamp(384,900)}else{900};
+            let b=bitmap(self.e,width,height*width/900)?;
             let a=pen(self.e,&b)?;
+            if width!=900 {a.scale(width as f32/900.)?;}
             let img=self.widget("android/widget/ImageView")?;
             // A decorative MATCH_PARENT image must not dictate the height of
             // the wrap-content budget panel during the first Android measure pass.
@@ -305,7 +308,7 @@ impl<'e, 'l> Ui<'e, 'l> {
                 4=>self.reveal(&img,60)?,
                 5..=7=>{
                     let x=[301.,475.,116.][group[0]-5];
-                    let width=self.px(self.width.min(680)-24) as f32;
+                    let width=self.px(self.width.min(416)-if self.width<350{56}else{80}) as f32;
                     self.e.v(&img,"setPivotX","(F)V",&[(width*x/900.).into()])?;
                     self.coin_drop(&img,(group[0]-5) as i64)?;
                 },
