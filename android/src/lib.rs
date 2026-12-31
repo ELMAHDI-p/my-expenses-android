@@ -9,6 +9,7 @@ mod download;
 mod drive;
 mod excel;
 mod feedback;
+mod i18n;
 mod launch;
 mod modal;
 mod model;

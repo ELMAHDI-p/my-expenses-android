@@ -23,6 +23,7 @@ pub enum Page {
     Welcome,
     Main,
     Appearance,
+    Language,
     Updates,
     Owner,
     Sharing,
@@ -42,6 +43,7 @@ pub enum Page {
 #[derive(Clone, Debug)]
 pub enum Action {
     Theme(&'static str),
+    Language(&'static str),
     Tab(usize),
     Open(Page),
     Back,
@@ -121,6 +123,7 @@ pub struct App {
     raw: String,
     pub book: Book,
     pub theme: String,
+    language_from: Page,
     pub updates: crate::updates::State,
     pub audience: crate::audience::State,
     pub page: Page,
@@ -189,6 +192,7 @@ fn profile(dir: &std::path::Path, id: &str) -> PathBuf {
 }
 impl App {
     fn new(e: &Env, a: &Obj) -> Result<Self> {
+        crate::i18n::load(e, a)?;
         let appearance = e.pref(a, "appearance")?;
         let pref = e.pref(a, "drive")?;
         let id = e.get(&pref, "active", "")?;
@@ -233,6 +237,7 @@ impl App {
             draft: Category::draft(book.cats.len()),
             book,
             theme,
+            language_from: Page::Appearance,
             updates: Default::default(),
             audience: crate::audience::State::new(e, a, &email, &id)?,
             page: if welcomed { Page::Main } else { Page::Welcome },
@@ -374,13 +379,16 @@ impl App {
         if motion == Motion::Saved {
             if let Some(entry) = self.book.entries.last() {
                 let amount = self.book.money(cents(entry.amt));
-                let name = &self.book.category(&entry.cat).name;
+                let name = self.book.category(&entry.cat).display();
                 if ui
-                    .notice("Expense added", name, Some(&amount), false)
+                    .notice(crate::i18n::tr("Expense added"), name, Some(&amount), false)
                     .is_err()
                 {
                     e.clear();
-                    let _ = e.toast(a, &format!("Expense added · {name} · {amount}"));
+                    let _ = e.toast(
+                        a,
+                        &format!("{} · {name} · {amount}", crate::i18n::tr("Expense added")),
+                    );
                 }
             }
         }
@@ -487,6 +495,7 @@ impl App {
                 Page::Main if self.tab == 0 => return e.v(a, "finish", "()V", &[]),
                 Page::Main => self.tab = 0,
                 Page::Welcome => return self.act(e, a, Skip),
+                Page::Language => self.page = self.language_from,
                 Page::Backup if self.busy && !self.id.is_empty() => {
                     // An existing account can continue syncing in the background.
                     // Defer conflicts to the next explicit review if the user leaves.
@@ -534,6 +543,21 @@ impl App {
                 self.tab = i;
                 self.page = Page::Main;
                 keep = false
+            }
+            Open(Page::Language) => {
+                self.language_from = self.page;
+                self.page = Page::Language;
+            }
+            Language(code) => {
+                e.set(&e.pref(a, "appearance")?, &[("language", code)], false)?;
+                crate::i18n::select(code);
+                self.page = if self.language_from == Page::Welcome {
+                    Page::Welcome
+                } else {
+                    Page::Main
+                };
+                // Keep the welcome backdrop until the user actually chooses a profile.
+                apply = true;
             }
             Open(Page::Owner) => {
                 if !self.audience.owner {
@@ -592,7 +616,7 @@ impl App {
                 self.picker = month(self.day);
                 self.edit = if p == Page::Budget {
                     self.currency = self.book.currency.clone();
-                    format_amount(cents(self.book.budget))
+                    crate::i18n::decimal(format_amount(cents(self.book.budget)))
                 } else {
                     String::new()
                 }
@@ -650,7 +674,7 @@ impl App {
                 } else {
                     cents(amount(&self.amount)?)
                 };
-                self.amount = format_amount(old + n * 100);
+                self.amount = crate::i18n::decimal(format_amount(old + n * 100));
                 let v = find(e, a, AMOUNT)?;
                 set_text(e, &v, &self.amount)?;
                 return e.v(
@@ -684,7 +708,10 @@ impl App {
                 }
                 let amt = amount(&self.amount)?;
                 if amt < 0.01 {
-                    return e.toast(a, &format!("Enter at least 0.01 {}.", self.book.unit()));
+                    return e.toast(
+                        a,
+                        &crate::i18n::phrase("Enter at least 0.01 {}.", &[&self.book.unit()]),
+                    );
                 }
                 let mut b = self.book.clone();
                 b.entries.push(Entry {
@@ -725,12 +752,10 @@ impl App {
                 if n.is_empty() || n.chars().count() > 30 {
                     return e.toast(a, "Use a category name of 1–30 characters.");
                 }
-                if self
-                    .book
-                    .cats
-                    .iter()
-                    .any(|c| c.name.to_lowercase() == n.to_lowercase())
-                {
+                if self.book.cats.iter().any(|c| {
+                    c.name.to_lowercase() == n.to_lowercase()
+                        || c.display().to_lowercase() == n.to_lowercase()
+                }) {
                     return e.toast(a, "This category already exists.");
                 }
                 let mut b = self.book.clone();
@@ -966,9 +991,9 @@ impl App {
             Ok(ok) => ok,
         };
         let title = if ok {
-            format!("{kind} saved")
+            crate::i18n::phrase("{} saved", &[&kind])
         } else {
-            format!("Could not save {kind}. Try another folder.")
+            crate::i18n::phrase("Could not save {}. Try another folder.", &[&kind])
         };
         let name = name.clone();
         self.report = None;
@@ -1130,7 +1155,7 @@ impl App {
         self.detail = detail.into();
         let badge = find(e, a, STATUS)?;
         if !badge.is_null() {
-            set_text(e, &badge, label)?;
+            set_text(e, &badge, crate::i18n::tr(label))?;
         }
         let cover = find(e, a, modal::OVERLAY)?;
         if !cover.is_null() {
@@ -1165,9 +1190,11 @@ impl App {
         }
         let (tx, rx) = mpsc::channel();
         let vm = e.vm()?;
+        let language = crate::i18n::code();
         std::thread::Builder::new()
             .name("expenses-io".into())
             .spawn(move || {
+                crate::i18n::select(language);
                 let run = || -> Result<Done> {
                     let _attached = vm.attach_current_thread()?;
                     let j = Env::new(vm.get_env()?);
@@ -1285,17 +1312,23 @@ impl App {
                     let label = if kind == "pdf" { "PDF" } else { "Excel" };
                     // The Android file picker lets the user change the suggested name.
                     let name = if kind == "pdf" {
-                        m.format("%B %Y · Monthly report").to_string()
+                        format!(
+                            "{} · {}",
+                            crate::i18n::date(m, "%B %Y"),
+                            crate::i18n::tr("Monthly report")
+                        )
                     } else {
-                        "All expenses · Workbook".to_owned()
+                        crate::i18n::tr("All expenses · Workbook").to_owned()
                     };
                     let (tx, rx) = mpsc::channel();
                     let vm = e.vm()?;
                     let activity = e.global(a)?;
+                    let language = crate::i18n::code();
                     // A frozen snapshot lets a Drive sync and a report finish independently.
                     std::thread::Builder::new()
                         .name("expense-report".into())
                         .spawn(move || {
+                            crate::i18n::select(language);
                             let Ok(_attached) = vm.attach_current_thread() else {
                                 return;
                             };
@@ -1330,7 +1363,12 @@ impl App {
                         })?;
                     if let Ok(ui) = Ui::new(e, a, &self.theme) {
                         if ui
-                            .notice(&format!("Saving {label}…"), &name, None, true)
+                            .notice(
+                                &crate::i18n::phrase("Saving {}…", &[&label]),
+                                &name,
+                                None,
+                                true,
+                            )
                             .is_err()
                         {
                             e.clear();
@@ -1421,9 +1459,9 @@ impl App {
                 e,
                 a,
                 "Synced",
-                &format!(
+                &crate::i18n::phrase(
                     "Up to date with Drive  ·  {}",
-                    e.date(now(), "d MMM, HH:mm")?
+                    &[&crate::i18n::stamp(e, now(), false)?],
                 ),
             )
         }
@@ -1446,7 +1484,7 @@ impl App {
         };
         if self.id.is_empty() {
             if s.local.is_empty() && s.remote.is_empty() && !self.raw.is_empty() {
-                self.comparison=format!("No backup was found for {}. Copy the offline expenses, categories and budget to this account? Your offline copy stays separate.",self.account);
+                self.comparison=crate::i18n::phrase("No backup was found for {}. Copy the offline expenses, categories and budget to this account? Your offline copy stays separate.",&[&self.account]);
                 self.snapshot = Some(s);
                 self.page = Page::Copy;
                 return self.draw(e, a, false, true);
@@ -1483,20 +1521,20 @@ impl App {
                 }
                 let desc = |raw: &str| -> Result<String> {
                     if raw.is_empty() {
-                        return Ok("No backup".into());
+                        return Ok(crate::i18n::tr("No backup").into());
                     }
                     let b = Book::parse(raw)?;
                     Ok(format!(
-                        "{} expenses  ·  {}",
-                        b.entries.len(),
+                        "{}  ·  {}",
+                        crate::i18n::expenses(b.entries.len()),
                         if b.ts > 0 {
-                            e.date(b.ts, "d MMM yyyy, HH:mm")?
+                            crate::i18n::stamp(e, b.ts, true)?
                         } else {
-                            "Undated".into()
+                            crate::i18n::tr("Undated").into()
                         }
                     ))
                 };
-                self.comparison=format!("This phone\n{}\n\nGoogle Drive\n{}\n\nThe chosen copy replaces the other one. Cancel to save a JSON backup first.",desc(&s.local)?,desc(&s.remote)?);
+                self.comparison=format!("{}\n{}\n\nGoogle Drive\n{}\n\n{}",crate::i18n::tr("This phone"),desc(&s.local)?,desc(&s.remote)?,crate::i18n::tr("The chosen copy replaces the other one. Cancel to save a JSON backup first."));
                 self.snapshot = Some(s);
                 self.page = Page::Conflict;
                 self.draw(e, a, false, true)

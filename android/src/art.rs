@@ -226,7 +226,7 @@ impl<'e, 'l> Ui<'e, 'l> {
             );
             self.e.v(
                 v,
-                "setCompoundDrawables",
+                "setCompoundDrawablesRelative",
                 sig,
                 &[left.into(), top.into(), (&nil).into(), (&nil).into()],
             )?;
@@ -318,6 +318,9 @@ impl<'e, 'l> Ui<'e, 'l> {
             self.e.v(&img,"setImageBitmap","(Landroid/graphics/Bitmap;)V",&[(&b).into()])?;
             let fit=self.e.constant("android/widget/ImageView$ScaleType","FIT_XY","Landroid/widget/ImageView$ScaleType;")?.l()?;
             self.e.v(&img,"setScaleType","(Landroid/widget/ImageView$ScaleType;)V",&[(&fit).into()])?;
+            if !welcome && crate::i18n::rtl(){
+                self.e.v(&img,"setScaleX","(F)V",&[(-1f32).into()])?;
+            }
             self.layer(p,&img,FILL)?;
             if motion{match group[0]{
                 1=>self.rise(&img,69,0,1100)?,

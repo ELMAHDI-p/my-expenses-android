@@ -141,6 +141,7 @@ impl<'a> Env<'a> {
         self.string(self.obj(o, "toString", "()Ljava/lang/String;", &[])?)
     }
     pub fn toast(&self, a: &Obj, msg: &str) -> Result {
+        let msg = crate::i18n::tr(msg);
         let t = self.static_obj(
             "android/widget/Toast",
             "makeText",
@@ -293,7 +294,7 @@ impl<'a> Env<'a> {
             .new_object_array(1, "java/lang/String", google)?;
         let nil = Obj::null();
         let select=self.static_obj("android/accounts/AccountManager","newChooseAccountIntent","(Landroid/accounts/Account;Ljava/util/List;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Landroid/os/Bundle;)Landroid/content/Intent;",
-            &[(&nil).into(),(&nil).into(),(&types).into(),(&self.js("Choose your account for My Expenses")?).into(),(&nil).into(),(&nil).into(),(&nil).into()])?;
+            &[(&nil).into(),(&nil).into(),(&types).into(),(&self.js(crate::i18n::tr("Choose your account for My Expenses"))?).into(),(&nil).into(),(&nil).into(),(&nil).into()])?;
         self.launch(a, &select, 41)
     }
     pub fn google(&self, a: &Obj) -> Result<Obj<'a>> {

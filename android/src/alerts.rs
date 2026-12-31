@@ -66,7 +66,7 @@ fn channel(e: &Env, manager: &Obj) -> Result {
             "(Ljava/lang/String;Ljava/lang/CharSequence;I)V",
             &[
                 (&e.js(CHANNEL)?).into(),
-                (&e.js("App updates")?).into(),
+                (&e.js(crate::i18n::tr("App updates"))?).into(),
                 3.into(),
             ],
         )?;
@@ -246,12 +246,12 @@ fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
         "(I)Landroid/app/Notification$Builder;",
         &[crate::view::argb(crate::view::PURPLE).into()],
     )?;
-    let title = format!("My Expenses {} is available", r.version);
+    let title = crate::i18n::phrase("My Expenses {} is available", &[&r.version]);
     for (method, text) in [
         ("setContentTitle", title.as_str()),
         (
             "setContentText",
-            "Open My Expenses to download this update.",
+            crate::i18n::tr("Open My Expenses to download this update."),
         ),
     ] {
         e.v(
@@ -279,7 +279,7 @@ fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
         "(ILjava/lang/CharSequence;Landroid/app/PendingIntent;)Landroid/app/Notification$Builder;",
         &[
             icon.into(),
-            (&e.js("View update")?).into(),
+            (&e.js(crate::i18n::tr("View update"))?).into(),
             (&pending(2)?).into(),
         ],
     )?;
@@ -303,6 +303,7 @@ struct Pending {
 thread_local! { static PENDING: std::cell::RefCell<Option<Pending>>=const{std::cell::RefCell::new(None)}; }
 
 fn start(e: &Env, job: &Obj, params: &Obj) -> Result<bool> {
+    crate::i18n::load(e, job)?;
     if FOREGROUND.load(SeqCst) || !enabled(e, job)? {
         return Ok(false);
     }

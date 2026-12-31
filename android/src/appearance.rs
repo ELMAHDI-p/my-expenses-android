@@ -10,6 +10,7 @@ impl Ui<'_, '_> {
     pub(crate) fn appearance(&self, content: &Obj, theme: &str) -> Result {
         let e = self.e;
         for (key, label, path) in OPTIONS {
+            let label = crate::i18n::tr(label);
             e.frame(|| {
                 self.space(content, 9)?;
                 let on = key == theme;
@@ -62,6 +63,54 @@ impl Ui<'_, '_> {
             })?;
         }
         self.space(content, 5)?;
+        Ok(())
+    }
+}
+
+impl Ui<'_, '_> {
+    pub(crate) fn language_button(&self, p: &Obj) -> Result {
+        let title = crate::i18n::tr("Language");
+        let current = ["English", "Français", "العربية", "Moroccan Darija"][crate::i18n::index()];
+        let text = format!("{title}  ·  {current}  ▾");
+        let b = self.button(
+            p,
+            &text,
+            Action::Open(crate::app::Page::Language),
+            FILL,
+            self.soft,
+            self.accent,
+            15,
+        )?;
+        self.icon(
+            &b,
+            "M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2M2 12H22M12 2Q4 12 12 22Q20 12 12 2",
+            self.accent,
+            20,
+            false,
+        )?;
+        self.desc(&b, title)
+    }
+    pub(crate) fn language_picker(&self, p: &Obj) -> Result {
+        for (code, name) in crate::i18n::LANGUAGES {
+            let active = crate::i18n::code() == code;
+            self.space(p, 7)?;
+            let row = self.row(p)?;
+            self.shape(
+                &row,
+                if active { self.soft } else { self.bg },
+                16,
+                Some(if active { self.accent } else { self.line }),
+            )?;
+            self.pad(&row, 14, 13)?;
+            let fg = if active { self.accent } else { self.ink };
+            let text = self.label(&row, name, 16, fg, true, FLEX)?;
+            self.int(&text, "setImportantForAccessibility", 2)?;
+            let mark = self.label(&row, if active { "✓" } else { "" }, 18, fg, true, 30)?;
+            self.int(&mark, "setGravity", 17)?;
+            self.action(&row, Action::Language(code))?;
+            self.desc(&row, name)?;
+            self.e.v(&row, "setSelected", "(Z)V", &[active.into()])?;
+        }
         Ok(())
     }
 }

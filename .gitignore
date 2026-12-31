@@ -8,6 +8,8 @@
 !/android/src/
 !/android/activity.rs
 !/android/DM-Sans.ttf
+!/android/NotoSansArabic-Regular.ttf
+!/android/res/raw/noto_arabic_license.txt
 !/android/assets/
 !/android/assets/type/
 !/android/assets/type/dm450.ttf
@@ -23,6 +25,8 @@
 !/android/src/launch.rs
 !/android/src/drive.rs
 !/android/src/lib.rs
+!/android/src/i18n.rs
+!/android/src/strings.tsv
 !/android/src/model.rs
 !/android/src/currency.rs
 !/android/src/picker.rs

@@ -123,7 +123,11 @@ impl Http for Connection<'_, '_> {
 }
 fn ok((code, data): (i32, String)) -> Result<String> {
     if !(200..300).contains(&code) {
-        return Err(format!("Drive returned HTTP {code}. Check access and retry.").into());
+        return Err(crate::i18n::phrase(
+            "Drive returned HTTP {}. Check access and retry.",
+            &[&code],
+        )
+        .into());
     }
     Ok(data)
 }

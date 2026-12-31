@@ -82,25 +82,44 @@ pub fn valid(keys: &[String]) -> bool {
 pub fn automatic(title: &str) -> &'static str {
     let name = title.to_lowercase();
     let has = |words: &[&str]| words.iter().any(|s| name.contains(s));
-    if has(&["bread", "pain", "bakery"]) {
+    if has(&["bread", "pain", "bakery", "خبز"]) {
         "bread"
-    } else if has(&["veget", "légume", "legume"]) {
+    } else if has(&["veget", "légume", "legume", "خضر"]) {
         "vegetables"
-    } else if has(&["fruit", "apple"]) {
+    } else if has(&["fruit", "apple", "فواكه"]) {
         "fruit"
-    } else if has(&["meat", "fish", "viande", "poisson", "poulet"]) {
+    } else if has(&[
+        "meat", "fish", "viande", "poisson", "poulet", "لحم", "حوت", "سمك",
+    ]) {
         "fish"
-    } else if has(&["grocer", "épicer", "shop", "market", "supermarch"]) {
+    } else if has(&[
+        "grocer",
+        "épicer",
+        "shop",
+        "market",
+        "supermarch",
+        "تقضية",
+        "بقال",
+    ]) {
         "groceries"
-    } else if has(&["rent", "loyer", "home", "maison"]) {
+    } else if has(&["rent", "loyer", "home", "maison", "كراء", "الكرا", "إيجار"]) {
         "home"
-    } else if has(&["trans", "taxi", "bus", "travel", "voyage"]) {
+    } else if has(&["trans", "taxi", "bus", "travel", "voyage", "نقل", "طوبيس"]) {
         "bus"
-    } else if has(&["phone", "internet", "télé", "tel", "mobile"]) {
+    } else if has(&[
+        "phone",
+        "internet",
+        "télé",
+        "tel",
+        "mobile",
+        "هاتف",
+        "تليفون",
+        "إنترنت",
+    ]) {
         "phone"
-    } else if has(&["coffee", "café", "cafe", "tea"]) {
+    } else if has(&["coffee", "café", "cafe", "tea", "قهوة"]) {
         "coffee"
-    } else if has(&["health", "santé", "pharma", "médec"]) {
+    } else if has(&["health", "santé", "pharma", "médec", "صحة", "طبيب"]) {
         "health"
     } else {
         "tag"
@@ -161,11 +180,11 @@ impl Ui<'_, '_> {
         self.category_icon(image, cat, if self.width < 350 { 19 } else { 23 }, true)?;
         let labels = visible(cat)
             .iter()
-            .map(|g| g.1)
+            .map(|g| crate::i18n::tr(g.1))
             .collect::<Vec<_>>()
             .join(" · ");
         let note = if cat.symbols.is_empty() {
-            format!("Automatic · {labels}")
+            crate::i18n::phrase("Automatic · {}", &[&labels])
         } else {
             labels
         };
@@ -210,10 +229,10 @@ impl Ui<'_, '_> {
         let text = self.col(&preview, FLEX)?;
         self.label(
             &text,
-            if cat.name.trim().is_empty() {
-                "New category"
+            if cat.display().trim().is_empty() {
+                crate::i18n::tr("New category")
             } else {
-                cat.name.trim()
+                cat.display().trim()
             },
             16,
             self.ink,
@@ -225,10 +244,17 @@ impl Ui<'_, '_> {
         self.int(&description, "setAccessibilityLiveRegion", 1)?;
         self.preview_symbols(&image, &description, cat)?;
         let tip = self.row(p)?;
-        self.label(&tip, "Choose up to 3 symbols", 14, self.dim, false, FLEX)?;
+        self.label(
+            &tip,
+            crate::i18n::tr("Choose up to 3 symbols"),
+            14,
+            self.dim,
+            false,
+            FLEX,
+        )?;
         self.button(
             &tip,
-            "Reset",
+            crate::i18n::tr("Reset"),
             Action::AutoSymbol,
             WRAP,
             self.card,
@@ -240,14 +266,17 @@ impl Ui<'_, '_> {
             let active = s.symbol_group == i;
             let tab = self.button(
                 &tabs,
-                name,
+                crate::i18n::tr(name),
                 Action::SymbolGroup(i),
                 FLEX,
                 if active { PURPLE } else { self.soft },
                 if active { WHITE } else { self.accent },
                 if self.width < 350 { 11 } else { 13 },
             )?;
-            self.desc(&tab, &format!("{name} symbols"))?;
+            self.desc(
+                &tab,
+                &crate::i18n::phrase("{} symbols", &[&crate::i18n::tr(name)]),
+            )?;
             self.e.v(&tab, "setSelected", "(Z)V", &[active.into()])?;
         }
         self.space(p, 8)?;
@@ -260,7 +289,7 @@ impl Ui<'_, '_> {
                     let selected = cat.symbols.iter().any(|s| s == key);
                     let v = self.button(
                         &line,
-                        label,
+                        crate::i18n::tr(label),
                         Action::ToggleSymbol(key),
                         FLEX,
                         self.bg,
@@ -268,7 +297,10 @@ impl Ui<'_, '_> {
                         11,
                     )?;
                     self.int(&v, "setMinHeight", self.px(65))?;
-                    self.desc(&v, &format!("Symbol: {label}"))?;
+                    self.desc(
+                        &v,
+                        &crate::i18n::phrase("Symbol: {}", &[&crate::i18n::tr(label)]),
+                    )?;
                     self.chip_state(&v, selected)?;
                     self.icon(
                         &v,
@@ -286,7 +318,13 @@ impl Ui<'_, '_> {
             self.rise(&grid, 5, 0, 180)?;
         }
         self.space(p, 10)?;
-        self.btn(p, "Apply symbols", Action::ApplySymbols, FILL, true)?;
+        self.btn(
+            p,
+            crate::i18n::tr("Apply symbols"),
+            Action::ApplySymbols,
+            FILL,
+            true,
+        )?;
         Ok(())
     }
 }

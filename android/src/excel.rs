@@ -134,8 +134,79 @@ fn txt(s: &str, style: u8) -> Cell {
 fn num(v: impl std::fmt::Display, style: u8) -> Cell {
     Value(style, format!("><v>{v}</v>"))
 }
+const SHEETS: [&str; 4] = ["Summary", "Entries", "Daily", "Monthly"];
+const FIELDS: [&str; 4] = ["Date", "Category", "Description", "Amount"];
+// Match translated table headers and quoted sheet names without performing
+// substitutions on the contents of user note or category cells.
+fn formula(f: &str) -> String {
+    use crate::i18n::tr;
+    let mut out = f.to_owned();
+    if crate::i18n::index() != 0 {
+        for key in SHEETS {
+            out = out.replace(&format!("{key}!"), &format!("'{}'!", tr(key)));
+        }
+        for key in FIELDS {
+            out = out.replace(&format!("Journal[{key}]"), &format!("Journal[{}]", tr(key)));
+        }
+    }
+    out
+}
+fn localize_part(path: &str, src: &str) -> String {
+    use crate::i18n::{code, rtl, tr};
+    let mut part = src.to_owned();
+    if code() == "en" {
+        return part;
+    }
+    match path {
+        "xl/workbook.xml" => {
+            for name in SHEETS {
+                part = part
+                    .replace(
+                        &format!("name=\"{name}\""),
+                        &format!("name=\"{}\"", tr(name)),
+                    )
+                    .replace(&format!("'{name}'!"), &format!("'{}'!", tr(name)));
+            }
+        }
+        "xl/tables/table1.xml" => {
+            for key in FIELDS {
+                part = part.replace(&format!("name=\"{key}\""), &format!("name=\"{}\"", tr(key)));
+            }
+        }
+        "xl/drawings/drawing1.xml" => part = part.replace("Daily spending", tr("Daily spending")),
+        "xl/styles.xml" => {
+            part = part
+                .replace(
+                    "[$-809]",
+                    match code() {
+                        "fr" => "[$-40C]",
+                        "ary" => "[$-1801]",
+                        _ => "[$-C01]",
+                    },
+                )
+                .replace(" expenses&quot;", &format!(" {}&quot;", tr("expenses")))
+                .replace(" expense&quot;", &format!(" {}&quot;", tr("expense")))
+        }
+        _ if path.starts_with("xl/worksheets/sheet") => {
+            if rtl() {
+                part = part.replace("<sheetView ", "<sheetView rightToLeft=\"1\" ");
+            }
+            for name in SHEETS {
+                part = part.replace(
+                    &format!("     /     {name}&amp;R"),
+                    &format!("     /     {}&amp;R", tr(name)),
+                );
+            }
+        }
+        _ => {}
+    }
+    part
+}
 fn calc(f: impl AsRef<str>, v: impl std::fmt::Display, style: u8) -> Cell {
-    Value(style, format!("><f>{}</f><v>{v}</v>", xml(f.as_ref())))
+    Value(
+        style,
+        format!("><f>{}</f><v>{v}</v>", xml(&formula(f.as_ref()))),
+    )
 }
 
 struct Group<'a> {
@@ -162,7 +233,7 @@ impl<'a> Report<'a> {
             .cats
             .iter()
             .map(|cat| Group {
-                name: &cat.name,
+                name: cat.display(),
                 sums: [0; 12],
                 count: 0,
             })
@@ -194,7 +265,7 @@ impl<'a> Report<'a> {
         Self {
             book,
             m,
-            period: m.format("%B %Y").to_string(),
+            period: crate::i18n::date(m, "%B %Y"),
             months,
             cats,
             counts,
@@ -208,12 +279,16 @@ impl<'a> Report<'a> {
         let mut entries: Vec<_> = self.book.entries.iter().collect();
         entries.sort_by_key(|e| std::cmp::Reverse(e.date));
         let mut rows = Rows::default();
-        rows.band("Expense log", "Full history", 2);
+        rows.band(
+            crate::i18n::tr("Expense log"),
+            crate::i18n::tr("Full history"),
+            2,
+        );
         rows.row(
             2,
             29,
             [
-                txt("Visible totals", 9),
+                txt(crate::i18n::tr("Visible totals"), 9),
                 Skip,
                 calc("SUBTOTAL(102,Journal[Amount])", entries.len(), 10),
                 calc(
@@ -227,7 +302,9 @@ impl<'a> Report<'a> {
             3,
             24,
             [txt(
-                "Filter by date, category or amount. Other sheets still show the full totals.",
+                crate::i18n::tr(
+                    "Filter by date, category or amount. Other sheets still show the full totals.",
+                ),
                 8,
             )],
         );
@@ -235,9 +312,20 @@ impl<'a> Report<'a> {
         rows.row(
             5,
             26,
-            ["Date", "Category", "Description", "Amount"].map(|x| txt(x, 5)),
+            [
+                crate::i18n::tr("Date"),
+                crate::i18n::tr("Category"),
+                crate::i18n::tr("Description"),
+                crate::i18n::tr("Amount"),
+            ]
+            .map(|x| txt(x, 5)),
         );
-        let names: HashMap<_, _> = self.book.cats.iter().map(|c| (&c.id, &c.name)).collect();
+        let names: HashMap<_, _> = self
+            .book
+            .cats
+            .iter()
+            .map(|c| (&c.id, c.display()))
+            .collect();
         for (i, e) in entries.iter().enumerate() {
             let name = names[&e.cat];
             let note = e.note();
@@ -274,18 +362,18 @@ impl<'a> Report<'a> {
     }
     fn days(&self) -> String {
         let mut rows = Rows::default();
-        rows.band("Daily spending", &self.period, 4);
-        rows.row(2,26,[txt("The balance is the monthly budget minus all expenses up to and including that date.",8)]);
+        rows.band(crate::i18n::tr("Daily spending"), &self.period, 4);
+        rows.row(2,26,[txt(crate::i18n::tr("The balance is the monthly budget minus all expenses up to and including that date."),8)]);
         rows.headers(
             4,
             25,
             &[
-                "Date",
-                "Expenses",
-                "Amount",
-                "Running total",
-                "Balance",
-                "Budget used",
+                crate::i18n::tr("Date"),
+                crate::i18n::tr("Expenses"),
+                crate::i18n::tr("Amount"),
+                crate::i18n::tr("Running total"),
+                crate::i18n::tr("Balance"),
+                crate::i18n::tr("Budget used"),
             ],
         );
         let mut running = 0;
@@ -323,7 +411,7 @@ impl<'a> Report<'a> {
             end + 1,
             26,
             [
-                txt("Monthly total", 5),
+                txt(crate::i18n::tr("Monthly total"), 5),
                 calc(format!("SUM(B5:B{end})"), self.counts[11], 7),
                 calc(format!("SUM(C5:C{end})"), cash(running), 6),
                 calc(format!("D{end}"), cash(running), 6),
@@ -341,21 +429,30 @@ impl<'a> Report<'a> {
         let mut rows = Rows::default();
         let unit = self.book.unit();
         rows.band(
-            "12 months of spending",
-            &format!("{} – {}", self.months[0].format("%B %Y"), self.period),
+            crate::i18n::tr("12 months of spending"),
+            &format!(
+                "{} – {}",
+                crate::i18n::date(self.months[0], "%B %Y"),
+                self.period
+            ),
             10,
         );
-        rows.row(2,25,[txt(&format!("Amounts in {unit}. The budget on the Summary sheet applies to all 12 months. A dash means zero."),8)]);
+        rows.row(2,25,[txt(&crate::i18n::phrase("Amounts in {}. The budget on the Summary sheet applies to all 12 months. A dash means zero.",&[&unit]),8)]);
         let heading = |name: &str| {
             let mut out = vec![txt(name, 3)];
             out.extend(self.months.map(|d| num(serial(d), 27)));
-            out.push(txt("Total", 4));
+            out.push(txt(crate::i18n::tr("Total"), 4));
             out
         };
-        rows.row(4, 25, heading("Monthly spending"));
-        for (i, title) in ["Expenses", "Budget", "Balance", "Expense count"]
-            .iter()
-            .enumerate()
+        rows.row(4, 25, heading(crate::i18n::tr("Monthly spending")));
+        for (i, title) in [
+            crate::i18n::tr("Expenses"),
+            crate::i18n::tr("Budget"),
+            crate::i18n::tr("Balance"),
+            crate::i18n::tr("Expense count"),
+        ]
+        .iter()
+        .enumerate()
         {
             let r = 5 + i;
             let mut cells = vec![txt(title, if i % 2 == 0 { 28 } else { 31 })];
@@ -388,7 +485,7 @@ impl<'a> Report<'a> {
             rows.row(r, 24, cells)
         }
         rows.row(9, 12, []);
-        rows.row(10, 26, heading("Category"));
+        rows.row(10, 26, heading(crate::i18n::tr("Category")));
         for (i, g) in self.cats.iter().enumerate() {
             let r = i + 11;
             let mut cells = vec![txt(g.name, if i % 2 == 0 { 13 } else { 17 })];
@@ -409,7 +506,7 @@ impl<'a> Report<'a> {
             rows.row(r, if g.name.chars().count() > 25 { 34 } else { 22 }, cells);
         }
         let last = 11 + self.cats.len();
-        let mut end = vec![txt(&format!("Total in {unit}"), 5)];
+        let mut end = vec![txt(&crate::i18n::phrase("Total in {}", &[&unit]), 5)];
         for (j, v) in self
             .totals
             .into_iter()
@@ -433,12 +530,12 @@ impl<'a> Report<'a> {
             3,
             22,
             [
-                txt("Monthly budget", 36),
-                txt("Spent", 3),
+                txt(crate::i18n::tr("Monthly budget"), 36),
+                txt(crate::i18n::tr("Spent"), 3),
                 Skip,
-                txt("Monthly balance", 3),
+                txt(crate::i18n::tr("Monthly balance"), 3),
                 Skip,
-                txt("Daily average", 3),
+                txt(crate::i18n::tr("Daily average"), 3),
             ],
         );
         rows.row(
@@ -457,12 +554,15 @@ impl<'a> Report<'a> {
                 ),
             ],
         );
-        rows.row(5,23,[txt("Edit the budget in blue or change transactions on the Entries sheet to update the summary.",8)]);
+        rows.row(5,23,[txt(crate::i18n::tr("Edit the budget in blue or change transactions on the Entries sheet to update the summary."),8)]);
         rows.row(
             6,
             25,
             [
-                txt(&format!("Daily spending in {}", self.book.unit()), 40),
+                txt(
+                    &crate::i18n::phrase("Daily spending in {}", &[&self.book.unit()]),
+                    40,
+                ),
                 Skip,
                 Skip,
                 Skip,
@@ -477,12 +577,12 @@ impl<'a> Report<'a> {
             17,
             26,
             &[
-                "Category",
-                "Expenses",
-                "Average",
-                "Monthly share",
-                "Relative size",
-                "Amount",
+                crate::i18n::tr("Category"),
+                crate::i18n::tr("Expenses"),
+                crate::i18n::tr("Average"),
+                crate::i18n::tr("Monthly share"),
+                crate::i18n::tr("Relative size"),
+                crate::i18n::tr("Amount"),
             ],
         );
         let mut active = 0;
@@ -518,7 +618,11 @@ impl<'a> Report<'a> {
             active += 1;
         }
         let (merges, extra, bars) = if active == 0 {
-            rows.row(18, 30, [txt("No expenses recorded this month.", 8)]);
+            rows.row(
+                18,
+                30,
+                [txt(crate::i18n::tr("No expenses recorded this month."), 8)],
+            );
             (10, r#"<mergeCell ref="A18:F18"/>"#, String::new())
         } else {
             (
@@ -535,7 +639,7 @@ impl<'a> Report<'a> {
             last,
             25,
             [
-                txt("Monthly total", 5),
+                txt(crate::i18n::tr("Monthly total"), 5),
                 calc("E6", count, 7),
                 calc("IFERROR(B4/E6,0)", cash(total) / count.max(1) as f64, 6),
                 calc("IF(B4>0,1,0)", u8::from(total > 0), 46),
@@ -569,13 +673,18 @@ impl<'a> Report<'a> {
             )
             .unwrap();
         }
-        format!(
+        let raw = format!(
             include_str!("excel/chart1.xml"),
             unit = self.book.unit(),
             end = self.daily.len() + 4,
             days = self.daily.len(),
             dates = dates,
             values = values
+        );
+        let unit = self.book.unit();
+        formula(&raw).replace(
+            &format!("Amount in {unit}"),
+            &crate::i18n::phrase("Amount in {}", &[&unit]),
         )
     }
 }
@@ -587,7 +696,7 @@ pub fn workbook(b: &Book, m: Day, made: Day) -> Result<Vec<u8>> {
             path,
             SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated),
         )?;
-        zip.write_all(xml.as_bytes())?;
+        zip.write_all(localize_part(path, xml).as_bytes())?;
         Ok(())
     };
     for &(path, xml) in PARTS {

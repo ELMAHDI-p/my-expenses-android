@@ -151,9 +151,9 @@ impl Download {
     }
     fn caption(&self) -> String {
         if self.percent == 100 {
-            "Checking signature…".into()
+            crate::i18n::tr("Checking signature…").into()
         } else {
-            format!("Downloading  ·  {}%", self.percent)
+            crate::i18n::phrase("Downloading  ·  {}%", &[&self.percent])
         }
     }
     pub fn panel(&self, ui: &Ui, p: &Obj, r: &Release) -> Result {
@@ -171,16 +171,23 @@ impl Download {
             ui.int(&bar, "setId", PROGRESS)?;
             ui.int(&bar, "setProgress", self.percent)?;
             ui.place(p, &bar, FILL, 20, 0)?;
-            ui.info(p, "You can keep using My Expenses during the download.")?;
+            ui.info(
+                p,
+                crate::i18n::tr("You can keep using My Expenses during the download."),
+            )?;
         } else {
             let message = if self.ready() {
-                "Download verified. Android will ask you to confirm the update.".to_owned()
+                crate::i18n::tr("Download verified. Android will ask you to confirm the update.")
+                    .to_owned()
             } else if self.failed {
-                "Download or verification failed. Check your connection and storage, then try again.".to_owned()
+                crate::i18n::tr("Download or verification failed. Check your connection and storage, then try again.").to_owned()
             } else {
-                format!(
-                    "{:.1} MB  ·  Download here, then confirm the update in Android.",
-                    r.size as f64 / 1_000_000.
+                crate::i18n::phrase(
+                    "{} MB  ·  Download here, then confirm the update in Android.",
+                    &[&crate::i18n::decimal(format!(
+                        "{:.1}",
+                        r.size as f64 / 1_000_000.
+                    ))],
                 )
             };
             ui.info(p, &message)?;
@@ -204,7 +211,10 @@ impl Download {
             && !e.call(&pm, "canRequestPackageInstalls", "()Z", &[])?.z()?
         {
             if returning {
-                return e.toast(a, "Permission was not granted. You can try again later.");
+                return e.toast(
+                    a,
+                    crate::i18n::tr("Permission was not granted. You can try again later."),
+                );
             }
             let settings = e.link_intent("package:app.myexpenses")?;
             e.v(
@@ -213,7 +223,10 @@ impl Download {
                 "(Ljava/lang/String;)Landroid/content/Intent;",
                 &[(&e.js("android.settings.MANAGE_UNKNOWN_APP_SOURCES")?).into()],
             )?;
-            e.toast(a, "Allow updates from My Expenses, then return here.")?;
+            e.toast(
+                a,
+                crate::i18n::tr("Allow updates from My Expenses, then return here."),
+            )?;
             e.v(
                 a,
                 "startActivity",

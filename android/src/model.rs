@@ -60,8 +60,19 @@ pub fn format_amount(n: Money) -> String {
 fn default_currency() -> String {
     "MAD".into()
 }
+pub fn normalize_number(s: &str) -> String {
+    s.trim()
+        .chars()
+        .map(|c| match c {
+            ',' | '٫' => '.',
+            '٠'..='٩' => char::from(b'0' + (c as u32 - 0x660) as u8),
+            '۰'..='۹' => char::from(b'0' + (c as u32 - 0x6f0) as u8),
+            _ => c,
+        })
+        .collect()
+}
 pub fn amount(s: &str) -> Result<f64> {
-    let text = s.trim().replace(',', ".");
+    let text = normalize_number(s);
     let (whole, frac) = text.split_once('.').unwrap_or((&text, ""));
     if (whole.is_empty() && frac.is_empty())
         || frac.len() > 2
@@ -91,6 +102,28 @@ pub struct Category {
     pub symbols: Vec<String>,
 }
 impl Category {
+    // Match both the stable default ID and a known built-in label. Never
+    // translate custom input, even when it matches a button or symbol.
+    pub fn display(&self) -> &str {
+        let key = match (self.id.as_str(), self.name.as_str()) {
+            ("c0", "Bread" | "Pain") => "Bread",
+            ("c1", "Vegetables" | "Légumes") => "Vegetables",
+            ("c2", "Fruit" | "Fruits") => "Fruit",
+            ("c3", "Meat & fish" | "Viande & poisson" | "Viande et poisson") => "Meat & fish",
+            ("c4", "Groceries" | "Épicerie") => "Groceries",
+            ("c5", "Rent" | "Loyer") => "Rent",
+            ("c6", "Transport") => "Transport",
+            ("c7", "Phone & internet" | "Téléphone & internet" | "Téléphone et internet") => {
+                "Phone & internet"
+            }
+            ("c8", "Other" | "Autre") => "Other",
+            _ => return &self.name,
+        };
+        if crate::i18n::index() == 0 {
+            return &self.name;
+        }
+        crate::i18n::tr(key)
+    }
     pub fn draft(index: usize) -> Self {
         Self {
             id: String::new(),
@@ -199,7 +232,7 @@ impl Book {
         }
     }
     pub fn money(&self, n: Money) -> String {
-        format!("{} {}", format_amount(n), self.unit())
+        format!("{} {}", crate::i18n::decimal(format_amount(n)), self.unit())
     }
     pub fn parse(raw: &str) -> Result<Self> {
         if raw.len() > LIMIT {

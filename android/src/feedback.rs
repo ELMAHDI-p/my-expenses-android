@@ -156,6 +156,7 @@ impl Ui<'_, '_> {
         self.int(&chip, "setImportantForAccessibility", 2)?;
         self.style(&chip, 14, WHITE, true)?;
         self.int(&chip, "setGravity", 17)?;
+        self.int(&chip, "setTextDirection", 3)?;
         self.shape(&chip, PURPLE, 16, None)?;
         set_text(self.e, &chip, &format!("+{n}"))?;
         let (w, h) = (self.px(53), self.px(31));
@@ -190,8 +191,8 @@ impl Ui<'_, '_> {
     pub(crate) fn export_buttons(&self, p: &Obj) -> Result {
         let r = self.row(p)?;
         for (i, (kind, name, scope, icon)) in [
-            ("pdf", "PDF", "This month", PAPER),
-            ("xlsx", "Excel", "All expenses", SHEET),
+            ("pdf", "PDF", crate::i18n::tr("This month"), PAPER),
+            ("xlsx", "Excel", crate::i18n::tr("All expenses"), SHEET),
         ]
         .into_iter()
         .enumerate()
@@ -201,7 +202,10 @@ impl Ui<'_, '_> {
             self.pad(&tile, if self.width < 350 { 6 } else { 10 }, 8)?;
             self.int(&tile, "setMinimumHeight", self.px(60))?;
             self.action(&tile, Action::Export(kind))?;
-            self.desc(&tile, &format!("Export {name}, {scope}"))?;
+            self.desc(
+                &tile,
+                &crate::i18n::phrase("Export {}, {}", &[&name, &scope]),
+            )?;
             self.place(&r, &tile, FLEX, WRAP, 2)?;
             let (tint, bg) = match (self.dark, i) {
                 (true, 0) => (0xffa29f, 0x462e41),

@@ -186,7 +186,10 @@ pub const UNITS: &[(&str, &str)] = &[
 ];
 
 pub fn name(code: &str) -> Option<&'static str> {
-    UNITS.iter().find(|v| v.0 == code).map(|v| v.1)
+    UNITS
+        .iter()
+        .find(|v| v.0 == code)
+        .map(|v| crate::i18n::tr(v.1))
 }
 pub fn choices(search: &str) -> Vec<(&'static str, &'static str)> {
     let q = search.trim().to_lowercase();
@@ -196,8 +199,10 @@ pub fn choices(search: &str) -> Vec<(&'static str, &'static str)> {
         .filter(|(code, label)| {
             code.to_lowercase().contains(&q)
                 || label.to_lowercase().contains(&q)
+                || crate::i18n::tr(label).to_lowercase().contains(&q)
                 || (*code == "MAD" && q == "dh")
         })
+        .map(|(code, name)| (code, crate::i18n::tr(name)))
         .collect()
 }
 

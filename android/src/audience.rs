@@ -268,7 +268,8 @@ impl State {
         }
         if enter {
             let Some(key) = normalize(&input(e, a, KEY)?) else {
-                self.message = "Enter the 26 characters from your private setup key.";
+                self.message =
+                    crate::i18n::tr("Enter the 26 characters from your private setup key.");
                 return Ok(());
             };
             self.key = key;
@@ -326,11 +327,12 @@ impl State {
             }
             Response::Denied => {
                 self.forget_key(e, a)?;
-                self.message = "The setup key was not accepted."
+                self.message = crate::i18n::tr("The setup key was not accepted.")
             }
             Response::Failed => {
                 self.counts = None;
-                self.message = "Could not refresh. Check your connection and retry."
+                self.message =
+                    crate::i18n::tr("Could not refresh. Check your connection and retry.")
             }
         }
         Ok(true)
@@ -341,30 +343,30 @@ impl Ui<'_, '_> {
         self.title(
             p,
             if s.sharing {
-                "Activity sharing is on"
+                crate::i18n::tr("Activity sharing is on")
             } else {
-                "Activity sharing is off"
+                crate::i18n::tr("Activity sharing is off")
             },
         )?;
         self.space(p, 8)?;
-        self.info(p,"Help count active accounts. While you use the app, it sends a coded account ID to My Expenses on Cloudflare about every two minutes.")?;
+        self.info(p,crate::i18n::tr("Help count active accounts. While you use the app, it sends a coded account ID to My Expenses on Cloudflare about every two minutes."))?;
         self.space(p, 8)?;
-        self.info(p,"Only a protected ID and last check-in are stored for up to 30 days, with hourly cleanup. The owner sees totals. No email, expenses or Google tokens are sent.")?;
+        self.info(p,crate::i18n::tr("Only a protected ID and last check-in are stored for up to 30 days, with hourly cleanup. The owner sees totals. No email, expenses or Google tokens are sent."))?;
         self.space(p, 8)?;
-        self.info(p,"This choice applies to this account on this device. Turning it off requests deletion. Another opted-in phone may check in again.")?;
+        self.info(p,crate::i18n::tr("This choice applies to this account on this device. Turning it off requests deletion. Another opted-in phone may check in again."))?;
         self.space(p, 14)?;
         self.btn(
             p,
             if s.sharing {
-                "Turn off and remove"
+                crate::i18n::tr("Turn off and remove")
             } else {
-                "Share activity"
+                crate::i18n::tr("Share activity")
             },
             Action::ShareActivity,
             FILL,
             true,
         )?;
-        self.btn(p, "Done", Action::Back, FILL, false)?;
+        self.btn(p, crate::i18n::tr("Done"), Action::Back, FILL, false)?;
         Ok(())
     }
     pub fn audience(&self, p: &Obj, s: &State) -> Result {
@@ -376,30 +378,43 @@ impl Ui<'_, '_> {
             self.space(p, 10)?
         }
         if s.key.is_empty() {
-            self.title(p, "Verify this device")?;
-            self.info(p,"Enter your private owner setup key once on this phone. It is separate from your Google password.")?;
+            self.title(p, crate::i18n::tr("Verify this device"))?;
+            self.info(p,crate::i18n::tr("Enter your private owner setup key once on this phone. It is separate from your Google password."))?;
             self.space(p, 12)?;
-            self.field(p, KEY, "Owner setup key", "", false, FILL)?;
+            self.field(p, KEY, crate::i18n::tr("Owner setup key"), "", false, FILL)?;
             let field = find(self.e, p, KEY)?;
             self.int(&field, "setInputType", 129)?;
             self.e
                 .v(&field, "setSaveEnabled", "(Z)V", &[false.into()])?;
             self.space(p, 12)?;
-            self.btn(p, "Unlock dashboard", Action::UnlockOwner, FILL, true)?;
+            self.btn(
+                p,
+                crate::i18n::tr("Unlock dashboard"),
+                Action::UnlockOwner,
+                FILL,
+                true,
+            )?;
             return Ok(());
         }
         if let Some(c) = &s.counts {
             let main = self.col(p, FILL)?;
             self.shape(&main, PURPLE, 20, None)?;
             self.pad(&main, 18, 16)?;
-            self.label(&main, "Active in the last 5 minutes", 15, WHITE, true, FILL)?;
+            self.label(
+                &main,
+                crate::i18n::tr("Active in the last 5 minutes"),
+                15,
+                WHITE,
+                true,
+                FILL,
+            )?;
             self.label(&main, &c.active.to_string(), 38, WHITE, true, FILL)?;
             self.space(p, 10)?;
             let row = self.row(p)?;
             for (title, number) in [
-                ("Last 30 days", c.recent.to_string()),
+                (crate::i18n::tr("Last 30 days"), c.recent.to_string()),
                 (
-                    "APK downloads",
+                    crate::i18n::tr("APK downloads"),
                     c.downloads.map_or("—".to_owned(), |n| n.to_string()),
                 ),
             ] {
@@ -410,19 +425,34 @@ impl Ui<'_, '_> {
                 self.label(&tile, &number, 25, self.accent, true, FILL)?;
             }
             self.space(p, 12)?;
-            self.info(p,"Activity counts opted-in Google accounts, once per account across devices. GitHub downloads include repeat downloads and updates.")?;
+            self.info(p,crate::i18n::tr("Activity counts opted-in Google accounts, once per account across devices. GitHub downloads include repeat downloads and updates."))?;
             if c.downloads.is_none() {
-                self.info(p, "GitHub counts are unavailable. Try refreshing later.")?
+                self.info(
+                    p,
+                    crate::i18n::tr("GitHub counts are unavailable. Try refreshing later."),
+                )?
             }
         }
         self.space(p, 12)?;
         if s.pending.is_some() {
-            self.info(p, "Refreshing totals…")?;
+            self.info(p, crate::i18n::tr("Refreshing totals…"))?;
             let bar = self.widget("android/widget/ProgressBar")?;
             self.place(p, &bar, FILL, 26, 0)?;
         } else {
-            self.btn(p, "Refresh totals", Action::RefreshOwner, FILL, true)?;
-            self.btn(p, "Forget setup key", Action::ForgetOwner, FILL, false)?;
+            self.btn(
+                p,
+                crate::i18n::tr("Refresh totals"),
+                Action::RefreshOwner,
+                FILL,
+                true,
+            )?;
+            self.btn(
+                p,
+                crate::i18n::tr("Forget setup key"),
+                Action::ForgetOwner,
+                FILL,
+                false,
+            )?;
         }
         Ok(())
     }

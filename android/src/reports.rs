@@ -37,11 +37,19 @@ fn price(b: &Book, n: Money) -> String {
     }
     for (i, ch) in whole.chars().enumerate() {
         if i > 0 && (whole.len() - i) % 3 == 0 {
-            out.push(',');
+            out.push(if crate::i18n::code() == "fr" {
+                ' '
+            } else {
+                ','
+            });
         }
         out.push(ch);
     }
-    format!("{out}{frac} {}", b.unit())
+    format!(
+        "{out}{} {}",
+        crate::i18n::decimal(frac.to_owned()),
+        b.unit()
+    )
 }
 fn share(v: Money, total: Money) -> String {
     if total == 0 {
@@ -51,11 +59,11 @@ fn share(v: Money, total: Money) -> String {
     if v > 0 && pct < 0.05 {
         "< 0.1%".into()
     } else {
-        format!("{pct:.1}%")
+        crate::i18n::decimal(format!("{pct:.1}%"))
     }
 }
 fn count(n: usize) -> String {
-    format!("{n} {}", if n == 1 { "expense" } else { "expenses" })
+    crate::i18n::expenses(n)
 }
 
 struct Face<'a> {
@@ -163,27 +171,47 @@ impl Page<'_> {
             return;
         }
         self.fill(c);
-        let font = self.fonts.face(s, bold);
-        let width = font.width(s, size);
-        let size = if width > max {
-            size * max / width
-        } else {
-            size
+        // Shape each directional run separately. A date, amount or currency
+        // inside an Arabic caption must retain its own digit/letter order.
+        let bidi = unicode_bidi::BidiInfo::new(s, None);
+        let Some(para) = bidi.paragraphs.first() else {
+            return;
         };
-        let left = x - width.min(max)
+        let (levels, runs) = bidi.visual_runs(para, para.range.clone());
+        let pieces = runs
+            .into_iter()
+            .map(|range| {
+                let rtl = levels[range.start].is_rtl();
+                let text = &s[range];
+                let font = self.fonts.face(text, bold);
+                let width = font.width(text, size);
+                (text, font, width, rtl)
+            })
+            .collect::<Vec<_>>();
+        let width = pieces.iter().map(|p| p.2).sum::<f32>();
+        let scale = if width > max { max / width } else { 1. };
+        let mut left = x - width
+            * scale
             * match align {
                 Left => 0.,
                 Right => 1.,
                 Center => 0.5,
             };
-        self.surface.draw_text(
-            Point::from_xy(left * MM, y * MM),
-            font.pdf.clone(),
-            size,
-            s,
-            false,
-            TextDirection::Auto,
-        );
+        for (text, font, advance, rtl) in pieces {
+            self.surface.draw_text(
+                Point::from_xy(left * MM, y * MM),
+                font.pdf.clone(),
+                size * scale,
+                text,
+                false,
+                if rtl {
+                    TextDirection::RightToLeft
+                } else {
+                    TextDirection::LeftToRight
+                },
+            );
+            left += advance * scale;
+        }
     }
     fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32, c: u32) {
         if w <= 0. || h <= 0. {
@@ -250,7 +278,8 @@ impl Page<'_> {
             12.,
             290.,
             &format!(
-                "My Expenses   /   {period}   /   Created on {}",
+                "My Expenses   /   {period}   /   {} {}",
+                crate::i18n::tr("Created on"),
                 made.format("%d/%m/%Y")
             ),
             8.,
@@ -262,7 +291,7 @@ impl Page<'_> {
         self.text(
             198.,
             290.,
-            &format!("Page {current} of {pages}"),
+            &crate::i18n::phrase("Page {} of {}", &[&current, &pages]),
             8.,
             true,
             MUTED,
@@ -309,7 +338,7 @@ impl Page<'_> {
                 },
             );
             let label = if annual {
-                shift(m, i as i32 - 11).format("%b").to_string()
+                crate::i18n::date(shift(m, i as i32 - 11), "%b")
             } else {
                 (i + 1).to_string()
             };
@@ -380,13 +409,20 @@ impl<'a> Report<'a> {
         let elapsed = elapsed_days(m, made) as Money;
         p.rect(12., 25., 186., 36., 4., 0x5840ca);
         let stats = [
-            ("Monthly spending", total),
-            ("Monthly budget", budget),
+            (crate::i18n::tr("Monthly spending"), total),
+            (crate::i18n::tr("Monthly budget"), budget),
             (
-                if left < 0 { "Over budget" } else { "Remaining" },
+                if left < 0 {
+                    crate::i18n::tr("Over budget")
+                } else {
+                    crate::i18n::tr("Remaining")
+                },
                 left.abs(),
             ),
-            ("Daily average", (total + elapsed / 2) / elapsed),
+            (
+                crate::i18n::tr("Daily average"),
+                (total + elapsed / 2) / elapsed,
+            ),
         ];
         for (i, (title, value)) in stats.into_iter().enumerate() {
             let x = 18. + 45. * i as f32;
@@ -419,7 +455,10 @@ impl<'a> Report<'a> {
             p.text(
                 192.,
                 53.7,
-                &format!("{pct:.1}% of budget used"),
+                &crate::i18n::phrase(
+                    "{}% of budget used",
+                    &[&crate::i18n::decimal(format!("{pct:.1}"))],
+                ),
                 9.,
                 true,
                 WHITE,
@@ -430,7 +469,7 @@ impl<'a> Report<'a> {
             p.text(
                 18.,
                 54.,
-                "Monthly budget is zero",
+                crate::i18n::tr("Monthly budget is zero"),
                 9.,
                 false,
                 WHITE,
@@ -441,24 +480,48 @@ impl<'a> Report<'a> {
         let daily = b.trend(m, 1);
         let most = *daily.iter().max().unwrap_or(&0);
         let peak = if most == 0 {
-            "No expenses this month".to_owned()
+            crate::i18n::tr("No expenses this month").to_owned()
         } else {
             let i = daily.iter().position(|v| *v == most).unwrap();
-            format!(
+            crate::i18n::phrase(
                 "Peak of {} on {}",
-                price(b, most),
-                m.with_day0(i as u32).unwrap().format("%d/%m/%Y")
+                &[
+                    &price(b, most),
+                    &m.with_day0(i as u32).unwrap().format("%d/%m/%Y"),
+                ],
             )
         };
-        p.text(12., 73., "Daily spending", 12., true, INK, Left, 90.);
+        p.text(
+            12.,
+            73.,
+            crate::i18n::tr("Daily spending"),
+            12.,
+            true,
+            INK,
+            Left,
+            90.,
+        );
         p.text(198., 73., &peak, 8.5, false, MUTED, Right, 92.);
         p.bars(&daily, m, None);
         p.rect(12., 125., 186., 0.22, 0., RULE);
-        p.text(12., 135., "Last 12 months", 11., true, INK, Left, 90.);
+        p.text(
+            12.,
+            135.,
+            crate::i18n::tr("Last 12 months"),
+            11.,
+            true,
+            INK,
+            Left,
+            90.,
+        );
         p.text(
             12.,
             141.,
-            &format!("{} – {}", shift(m, -11).format("%b %Y"), m.format("%b %Y")),
+            &format!(
+                "{} – {}",
+                crate::i18n::date(shift(m, -11), "%b %Y"),
+                crate::i18n::date(m, "%b %Y")
+            ),
             8.,
             false,
             MUTED,
@@ -469,7 +532,7 @@ impl<'a> Report<'a> {
         p.text(
             82.,
             141.,
-            &format!("Budget in {}", b.unit()),
+            &crate::i18n::phrase("Budget in {}", &[&b.unit()]),
             8.,
             false,
             MUTED,
@@ -478,16 +541,25 @@ impl<'a> Report<'a> {
         );
         p.bars(&b.trend(m, 2), m, Some(budget));
         p.rect(109., 131., 0.22, 52., 0., RULE);
-        p.text(115., 135., "Monthly breakdown", 11., true, INK, Left, 83.);
+        p.text(
+            115.,
+            135.,
+            crate::i18n::tr("Monthly breakdown"),
+            11.,
+            true,
+            INK,
+            Left,
+            83.,
+        );
         let mut parts: Vec<_> = self
             .ranked
             .iter()
             .take(5)
-            .map(|r| (r.cat.name.clone(), r.value, r.color))
+            .map(|r| (r.cat.display().to_owned(), r.value, r.color))
             .collect();
         if self.ranked.len() > 5 {
             parts.push((
-                format!("Others ({})", self.ranked.len() - 5),
+                crate::i18n::phrase("Others ({})", &[&(self.ranked.len() - 5)]),
                 self.ranked[5..].iter().map(|r| r.value).sum(),
                 OTHER,
             ));
@@ -530,9 +602,9 @@ impl<'a> Report<'a> {
             132.,
             165.8,
             if self.rows.len() == 1 {
-                "expense"
+                crate::i18n::tr("expense")
             } else {
-                "expenses"
+                crate::i18n::tr("expenses")
             },
             7.,
             false,
@@ -541,17 +613,35 @@ impl<'a> Report<'a> {
             21.,
         );
         if parts.is_empty() {
-            p.text(154., 162., "No expenses", 8., false, MUTED, Left, 42.)
+            p.text(
+                154.,
+                162.,
+                crate::i18n::tr("No expenses"),
+                8.,
+                false,
+                MUTED,
+                Left,
+                42.,
+            )
         }
         p.rect(12., 189., 186., 0.22, 0., RULE);
         self.categories(p, 0, 20, 198.);
     }
     fn categories(&self, p: &mut Page, start: usize, limit: usize, y: f32) {
-        p.text(12., y, "Spending by category", 12., true, INK, Left, 110.);
+        p.text(
+            12.,
+            y,
+            crate::i18n::tr("Spending by category"),
+            12.,
+            true,
+            INK,
+            Left,
+            110.,
+        );
         let label = if start == 0 {
             count(self.rows.len())
         } else {
-            "Categories continued".into()
+            crate::i18n::tr("Categories continued").into()
         };
         p.text(198., y, &label, 9., false, MUTED, Right, 70.);
         let rows = &self.ranked[start..(start + limit).min(self.ranked.len())];
@@ -559,7 +649,7 @@ impl<'a> Report<'a> {
             p.text(
                 12.,
                 y + 10.,
-                "No categories used this month.",
+                crate::i18n::tr("No categories used this month."),
                 9.,
                 false,
                 MUTED,
@@ -575,15 +665,42 @@ impl<'a> Report<'a> {
             let py = y + 16. + j as f32 * 6.45;
             if j == 0 {
                 p.rect(x, y + 4., 90., 7., 1., SOFT);
-                p.text(x + 2., y + 8.6, "Category", 8., true, VIOLET, Left, 46.);
-                p.text(x + 70., y + 8.6, "Amount", 8., true, VIOLET, Right, 20.);
-                p.text(x + 88., y + 8.6, "Share", 8., true, VIOLET, Right, 16.);
+                p.text(
+                    x + 2.,
+                    y + 8.6,
+                    crate::i18n::tr("Category"),
+                    8.,
+                    true,
+                    VIOLET,
+                    Left,
+                    46.,
+                );
+                p.text(
+                    x + 70.,
+                    y + 8.6,
+                    crate::i18n::tr("Amount"),
+                    8.,
+                    true,
+                    VIOLET,
+                    Right,
+                    20.,
+                );
+                p.text(
+                    x + 88.,
+                    y + 8.6,
+                    crate::i18n::tr("Share"),
+                    8.,
+                    true,
+                    VIOLET,
+                    Right,
+                    16.,
+                );
             }
             if j % 2 == 1 {
                 p.rect(x, py - 4.1, 90., 6.45, 0., PAPER);
             }
             p.dot(x + 3., py - 1., 1.05, row.color);
-            p.text(x + 6., py, &row.cat.name, 8.3, false, INK, Left, 42.);
+            p.text(x + 6., py, row.cat.display(), 8.3, false, INK, Left, 42.);
             p.text(
                 x + 70.,
                 py,
@@ -612,7 +729,7 @@ impl<'a> Report<'a> {
         let mut height = 0;
         for e in &self.rows {
             let cat = categories[&e.cat];
-            let names = fonts.wrap(&cat.cat.name, 44.);
+            let names = fonts.wrap(cat.cat.display(), 44.);
             let notes = fonts.wrap(if e.note().is_empty() { "–" } else { e.note() }, 76.);
             // Extra-long descriptions continue on the next page, charging the amount once.
             for first in (0..names.len().max(notes.len()).max(1)).step_by(55) {
@@ -649,7 +766,16 @@ impl<'a> Report<'a> {
         pages
     }
     fn log(&self, p: &mut Page, rows: &[LogRow]) {
-        p.text(12., 32., "Expense log", 14., true, INK, Left, 85.);
+        p.text(
+            12.,
+            32.,
+            crate::i18n::tr("Expense log"),
+            14.,
+            true,
+            INK,
+            Left,
+            85.,
+        );
         p.text(
             198.,
             32.,
@@ -665,10 +791,23 @@ impl<'a> Report<'a> {
             91.,
         );
         p.rect(12., 37., 186., 9., 1.7, SOFT);
-        for (x, name) in [(15., "Date"), (45., "Category"), (97., "Description")] {
+        for (x, name) in [
+            (15., crate::i18n::tr("Date")),
+            (45., crate::i18n::tr("Category")),
+            (97., crate::i18n::tr("Description")),
+        ] {
             p.text(x, 43., name, 8.5, true, VIOLET, Left, 29.);
         }
-        p.text(195., 43., "Amount", 8.5, true, VIOLET, Right, 20.);
+        p.text(
+            195.,
+            43.,
+            crate::i18n::tr("Amount"),
+            8.5,
+            true,
+            VIOLET,
+            Right,
+            20.,
+        );
         let mut y = 47.;
         for (i, r) in rows.iter().enumerate() {
             let h = r.height() as f32;
@@ -708,7 +847,16 @@ impl<'a> Report<'a> {
             y += h;
         }
         p.rect(12., y + 0.5, 186., 0.22, 0., RULE);
-        p.text(15., y + 6.9, "Page total", 9., true, MUTED, Left, 90.);
+        p.text(
+            15.,
+            y + 6.9,
+            crate::i18n::tr("Page total"),
+            9.,
+            true,
+            MUTED,
+            Left,
+            90.,
+        );
         p.text(
             195.,
             y + 6.9,
@@ -734,20 +882,13 @@ impl LogRow {
     }
 }
 pub fn pdf(b: &Book, m: Day, made: Day, palette: bool) -> Result<Vec<u8>> {
-    let arabic = [
-        "NotoNaskhArabic-Regular.ttf",
-        "NotoSansArabic-Regular.ttf",
-        "NotoNaskhArabicUI-Regular.ttf",
-    ]
-    .into_iter()
-    .find_map(|name| std::fs::read(format!("/system/fonts/{name}")).ok());
     let fonts = Fonts {
         normal: Face::new(include_bytes!("../DM-Sans.ttf")).ok_or("Missing report font.")?,
         bold: Face::new(include_bytes!("../assets/type/dm700.ttf")).ok_or("Missing bold font.")?,
-        arabic: arabic.as_deref().and_then(Face::new),
+        arabic: Face::new(include_bytes!("../NotoSansArabic-Regular.ttf")),
     };
     let report = Report::new(b, month(m), made, palette);
-    let period = m.format("%B %Y").to_string();
+    let period = crate::i18n::date(m, "%B %Y");
     let journal = report.journal(&fonts);
     let extra = report.ranked.len().saturating_sub(20).div_ceil(72);
     let pages = 1 + extra + journal.len();
@@ -755,7 +896,7 @@ pub fn pdf(b: &Book, m: Day, made: Day, palette: bool) -> Result<Vec<u8>> {
     doc.set_metadata(
         Metadata::new()
             .title(format!("My Expenses – {period}"))
-            .description(format!("Monthly report in {}", b.unit())),
+            .description(crate::i18n::phrase("Monthly report in {}", &[&b.unit()])),
     );
     for i in 0..pages {
         let mut page = doc.start_page_with(PageSettings::from_wh(210. * MM, 297. * MM).unwrap());
@@ -776,7 +917,7 @@ pub fn pdf(b: &Book, m: Day, made: Day, palette: bool) -> Result<Vec<u8>> {
         page.finish();
     }
     doc.finish()
-        .map_err(|_| "Could not generate PDF report.".into())
+        .map_err(|_| crate::i18n::tr("Could not generate PDF report.").into())
 }
 
 #[cfg(test)]

@@ -277,7 +277,10 @@ impl Ui<'_, '_> {
     pub(crate) fn updates(&self, p: &Obj, state: &State) -> Result {
         use Action::*;
         if store_build() {
-            return self.info(p, "Check Google Play for updates to this installation.");
+            return self.info(
+                p,
+                crate::i18n::tr("Check Google Play for updates to this installation."),
+            );
         }
         let waiting = state.inbox.is_some();
         let release = state.release.as_ref();
@@ -291,25 +294,25 @@ impl Ui<'_, '_> {
         self.pad(&symbol, 0, 10)?;
         let (title, subtitle, icon) = if waiting {
             (
-                "Checking GitHub…".into(),
-                format!("Installed  ·  {INSTALLED}"),
+                crate::i18n::tr("Checking GitHub…").into(),
+                crate::i18n::phrase("Installed  ·  {}", &[&INSTALLED]),
                 art::CLOCK,
             )
         } else if let Some(r) = release {
             (
                 format!("My Expenses {}", r.version),
-                format!("Installed  ·  {INSTALLED}"),
+                crate::i18n::phrase("Installed  ·  {}", &[&INSTALLED]),
                 DOWNLOAD,
             )
         } else if state.failed {
             (
-                "Check unavailable".into(),
-                format!("Installed  ·  {INSTALLED}"),
+                crate::i18n::tr("Check unavailable").into(),
+                crate::i18n::phrase("Installed  ·  {}", &[&INSTALLED]),
                 art::CLOUD,
             )
         } else {
             (
-                "You're up to date".into(),
+                crate::i18n::tr("You're up to date").into(),
                 format!("My Expenses {INSTALLED}"),
                 art::CHECK,
             )
@@ -331,27 +334,39 @@ impl Ui<'_, '_> {
             self.space(&hero, 10)?;
             self.info(
                 &hero,
-                "Try again later or open GitHub to see available releases.",
+                crate::i18n::tr("Try again later or open GitHub to see available releases."),
             )?;
         }
         self.space(p, 12)?;
         if release.is_some() && !waiting {
             if state.download.active() {
-                self.btn(p, "Cancel download", CancelApk, FILL, false)?;
-                self.btn(p, "Continue using app", Back, FILL, true)?;
+                self.btn(
+                    p,
+                    crate::i18n::tr("Cancel download"),
+                    CancelApk,
+                    FILL,
+                    false,
+                )?;
+                self.btn(p, crate::i18n::tr("Continue using app"), Back, FILL, true)?;
                 return Ok(());
             }
             if state.download.ready() {
-                self.btn(p, "Install update", InstallApk, FILL, true)?;
+                self.btn(p, crate::i18n::tr("Install update"), InstallApk, FILL, true)?;
             } else {
-                self.btn(p, "Download update", DownloadApk, FILL, true)?;
+                self.btn(
+                    p,
+                    crate::i18n::tr("Download update"),
+                    DownloadApk,
+                    FILL,
+                    true,
+                )?;
             }
             if state.automatic {
-                self.btn(p, "Not now", Back, FILL, false)?;
+                self.btn(p, crate::i18n::tr("Not now"), Back, FILL, false)?;
             }
             self.button(
                 p,
-                "Release notes on GitHub",
+                crate::i18n::tr("Release notes on GitHub"),
                 Releases,
                 FILL,
                 self.card,
@@ -360,11 +375,17 @@ impl Ui<'_, '_> {
             )?;
         } else {
             if !waiting {
-                self.btn(p, "Check for updates", CheckUpdates, FILL, true)?;
+                self.btn(
+                    p,
+                    crate::i18n::tr("Check for updates"),
+                    CheckUpdates,
+                    FILL,
+                    true,
+                )?;
             }
             self.button(
                 p,
-                "GitHub releases",
+                crate::i18n::tr("GitHub releases"),
                 Releases,
                 FILL,
                 self.card,
@@ -381,22 +402,29 @@ impl Ui<'_, '_> {
             let panel = self.col(p, FILL)?;
             self.shape(&panel, self.bg, 16, Some(self.line))?;
             self.pad(&panel, 12, 11)?;
-            self.label(&panel, "Update notifications", 16, self.ink, true, FILL)?;
+            self.label(
+                &panel,
+                crate::i18n::tr("Update notifications"),
+                16,
+                self.ink,
+                true,
+                FILL,
+            )?;
             self.info(
                 &panel,
                 if on {
-                    "Android alerts are on. You choose when to download."
+                    crate::i18n::tr("Android alerts are on. You choose when to download.")
                 } else {
-                    "Get an alert even when the app is closed."
+                    crate::i18n::tr("Get an alert even when the app is closed.")
                 },
             )?;
             self.space(&panel, 6)?;
             self.btn(
                 &panel,
                 if on {
-                    "Notification settings"
+                    crate::i18n::tr("Notification settings")
                 } else {
-                    "Enable notifications"
+                    crate::i18n::tr("Enable notifications")
                 },
                 NotificationSettings,
                 FILL,
@@ -405,7 +433,9 @@ impl Ui<'_, '_> {
             self.space(p, 10)?;
             self.info(
                 p,
-                "Checks use the public GitHub release list. Your expenses stay private.",
+                crate::i18n::tr(
+                    "Checks use the public GitHub release list. Your expenses stay private.",
+                ),
             )?;
         }
         Ok(())

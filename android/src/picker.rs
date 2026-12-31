@@ -168,8 +168,8 @@ impl Hsv {
 impl Ui<'_, '_> {
     pub fn color_picker(&self, parent: &Obj, color: Hsv) -> Result {
         for (id, name, height) in [
-            (SPECTRUM, "Saturation and brightness", 170),
-            (HUE, "Hue", 42),
+            (SPECTRUM, crate::i18n::tr("Saturation and brightness"), 170),
+            (HUE, crate::i18n::tr("Hue"), 42),
         ] {
             self.space(parent, 6)?;
             let v = self.widget("android/widget/ImageView")?;

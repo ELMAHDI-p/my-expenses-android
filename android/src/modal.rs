@@ -25,7 +25,15 @@ pub fn refresh_status(e: &Env, cover: &Obj, s: &App) -> Result {
     }
     let pending = s.connecting();
     let quiet = s.page == Page::Welcome && s.detail == "Saved on this phone";
-    set_text(e, &detail, if quiet { "" } else { &s.detail })?;
+    set_text(
+        e,
+        &detail,
+        if quiet {
+            ""
+        } else {
+            crate::i18n::tr(&s.detail)
+        },
+    )?;
     e.v(
         &detail,
         "setVisibility",
@@ -61,7 +69,7 @@ pub fn refresh_status(e: &Env, cover: &Obj, s: &App) -> Result {
         } else {
             "Sync now"
         };
-        set_text(e, &primary, label)?;
+        set_text(e, &primary, crate::i18n::tr(label))?;
         e.v(&primary, "setEnabled", "(Z)V", &[(!pending).into()])?;
         e.v(
             &primary,
@@ -88,6 +96,7 @@ impl Page {
         match self {
             Welcome | Main => "My Expenses",
             Appearance => "Appearance",
+            Language => "Choose a language",
             Owner => "Owner dashboard",
             Sharing => "Activity sharing",
             Updates => "App updates",
@@ -303,6 +312,7 @@ impl Ui<'_, '_> {
         let old = find(e, &host, OVERLAY)?;
         let first = old.is_null();
         let cover = if first { self.linear(true)? } else { old };
+        self.int(&cover, "setLayoutDirection", crate::i18n::rtl() as i32)?;
         let previous = find(e, &cover, PANEL)?;
         let y = if retain && !previous.is_null() {
             e.call(&previous, "getScrollY", "()I", &[])?.i()?
@@ -310,13 +320,18 @@ impl Ui<'_, '_> {
             0
         };
         let title = if s.page == Page::Updates && s.updates.automatic {
-            "Update available"
+            crate::i18n::tr("Update available")
         } else {
-            s.page.title()
+            crate::i18n::tr(s.page.title())
         };
         let nested = matches!(
             s.page,
-            Page::Currency | Page::Restore | Page::Copy | Page::SignOut | Page::Conflict
+            Page::Language
+                | Page::Currency
+                | Page::Restore
+                | Page::Copy
+                | Page::SignOut
+                | Page::Conflict
         );
         if first {
             self.int(&cover, "setGravity", 17)?;
@@ -374,7 +389,11 @@ impl Ui<'_, '_> {
             self.icon(
                 &x,
                 if nested {
-                    "M15 5L8 12L15 19"
+                    if crate::i18n::rtl() {
+                        "M9 5L16 12L9 19"
+                    } else {
+                        "M15 5L8 12L15 19"
+                    }
                 } else {
                     "M6 6L18 18M18 6L6 18"
                 },
@@ -385,7 +404,14 @@ impl Ui<'_, '_> {
             self.int(&x, "setCompoundDrawablePadding", 0)?;
             self.pad(&x, 0, 13)?;
             self.int(&x, "setGravity", 17)?;
-            self.desc(&x, if nested { "Back" } else { "Close" })?;
+            self.desc(
+                &x,
+                if nested {
+                    crate::i18n::tr("Back")
+                } else {
+                    crate::i18n::tr("Close")
+                },
+            )?;
             self.listener(&x, CLOSE)?;
             if nested {
                 self.place(&header, &x, 44, 44, 0)?;

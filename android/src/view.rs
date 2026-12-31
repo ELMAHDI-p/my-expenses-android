@@ -263,7 +263,8 @@ impl<'e, 'l> Ui<'e, 'l> {
         let v = self.widget("android/widget/TextView")?;
         self.style(&v, size, c, bold)?;
         set_text(self.e, &v, s)?;
-        self.int(&v, "setGravity", 19)?;
+        self.int(&v, "setGravity", if crate::i18n::rtl() { 21 } else { 19 })?;
+        self.int(&v, "setTextAlignment", 1)?;
         self.pad(&v, 3, 3)?;
         self.place(p, &v, w, WRAP, 0)?;
         Ok(v)
@@ -355,11 +356,34 @@ impl<'e, 'l> Ui<'e, 'l> {
         self.int(&v, "setId", id)?;
         self.e.v(&v, "setSingleLine", "(Z)V", &[true.into()])?;
         self.int(&v, "setInputType", if number { 8194 } else { 1 })?;
+        if number {
+            self.int(&v, "setTextDirection", 3)?;
+            let digits = self.e.static_obj(
+                "android/text/method/DigitsKeyListener",
+                "getInstance",
+                "(Ljava/lang/String;)Landroid/text/method/DigitsKeyListener;",
+                &[(&self.e.js("0123456789.,٠١٢٣٤٥٦٧٨٩٫۰۱۲۳۴۵۶۷۸۹")?).into()],
+            )?;
+            self.e.v(
+                &v,
+                "setKeyListener",
+                "(Landroid/text/method/KeyListener;)V",
+                &[(&digits).into()],
+            )?;
+            self.int(&v, "setRawInputType", 8194)?;
+        }
         self.e.v(
             &v,
             "setHint",
             "(Ljava/lang/CharSequence;)V",
-            &[(&self.e.js(hint)?).into()],
+            &[(&self
+                .e
+                .js(if hint == "0.00" && crate::i18n::code() == "fr" {
+                    "0,00"
+                } else {
+                    hint
+                })?)
+                .into()],
         )?;
         self.int(&v, "setHintTextColor", argb(self.dim))?;
         self.style(
@@ -418,6 +442,7 @@ impl<'e, 'l> Ui<'e, 'l> {
     pub fn render(&self, s: &App, y: i32) -> Result<usize> {
         let root = self.linear(true)?;
         self.int(&root, "setId", ROOT)?;
+        self.int(&root, "setLayoutDirection", crate::i18n::rtl() as i32)?;
         self.e
             .v(&root, "setFitsSystemWindows", "(Z)V", &[true.into()])?;
         self.e

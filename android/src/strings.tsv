@@ -1,0 +1,558 @@
+Language	Langue	اللغة	اللغة
+Choose a language	Choisir une langue	اختر اللغة	اختار اللغة
+Appearance	Apparence	المظهر	الشكل
+System	Système	حسب النظام	بحال التليفون
+Light	Clair	فاتح	فاتح
+Dark	Sombre	داكن	غامق
+Undo last deletion	Annuler la suppression	التراجع عن الحذف	رجّع آخر حاجة مسحتي
+Add expense	Ajouter	إضافة مصروف	زيد مصروف
+Dashboard	Aperçu	لوحة التحكم	الخلاصة
+History	Historique	السجل	السجل
+App updates	Mises à jour	تحديثات التطبيق	تحديثات التطبيق
+Keep your expenses on this phone or use Google Drive to sync across devices.	Gardez vos dépenses sur ce téléphone ou synchronisez-les avec Google Drive sur vos autres appareils.	احتفظ بمصروفاتك على هذا الهاتف أو زامنها عبر أجهزتك باستخدام Google Drive.	خلّي مصاريفك فهاد التليفون ولا استعمل Google Drive باش تلقاهم فالأجهزة ديالك كاملين.
+Skip for now	Plus tard	تخطَّ الآن	دابا لا
+Privacy policy	Politique de confidentialité	سياسة الخصوصية	سياسة الخصوصية
+Yesterday	Hier	أمس	البارح
+Today	Aujourd’hui	اليوم	اليوم
+Monthly limit	Plafond mensuel	الحد الشهري	السقف ديال الشهر
+Clear	Effacer	مسح	مسح
+Currency	Devise	العملة	العملة
+Change currency	Changer de devise	تغيير العملة	بدّل العملة
+Applies to all months. Changing the currency keeps the same amounts.	Pour tous les mois. Les montants restent identiques après un changement de devise.	ينطبق على كل الأشهر. تغيير العملة لا يحوّل المبالغ.	هاد الاختيار لجميع الشهور. إلا بدّلتي العملة، المبالغ كيبقاو كيف ما هما.
+Save budget	Enregistrer le budget	حفظ الميزانية	سجّل الميزانية
+Code or name	Code ou nom	الرمز أو الاسم	الرمز ولا السمية
+Search	Rechercher	بحث	قلّب
+No matches. Try a currency code like EUR.	Aucun résultat. Essayez un code comme EUR.	لا توجد نتائج. جرّب رمزًا مثل EUR.	ما لقينا والو. جرّب رمز بحال EUR.
+All other currencies	Autres devises	باقي العملات	العملات الأخرى
+Show more currencies	Voir plus de devises	عرض المزيد من العملات	ورّيني عملات خرين
+New category	Nouvelle catégorie	فئة جديدة	صنف جديد
+Symbols	Symboles	الرموز	الرموز
+Colour	Couleur	اللون	اللون
+Create category	Créer la catégorie	إنشاء الفئة	زيد الصنف
+Tap a category to change its symbols or the dot to change its colour.	Touchez la catégorie pour modifier ses symboles ou le point pour changer sa couleur.	اضغط على الفئة لتغيير رموزها أو على النقطة لتغيير لونها.	ضغط على الصنف باش تبدّل الرموز ديالو، ولا على النقطة باش تبدّل اللون.
+All categories	Toutes les catégories	كل الفئات	كاع الأصناف
+Symbols for {}	Symboles de {}	رموز {}	رموز ديال {}
+Colour for {}	Couleur de {}	لون {}	اللون ديال {}
+Delete {}	Supprimer {}	حذف {}	مسح {}
+Drag to choose a shade and hue.	Faites glisser le doigt pour choisir la nuance et la teinte.	اسحب لاختيار اللون ودرجته.	جرّ بصبعك باش تختار اللون والدرجة ديالو.
+Apply colour	Appliquer la couleur	تطبيق اللون	استعمل هاد اللون
+Quick colours	Couleurs prédéfinies	ألوان جاهزة	ألوان واجدين
+Use the same Google account to restore your expenses on another phone.	Utilisez le même compte Google pour retrouver vos dépenses sur un autre téléphone.	استخدم حساب Google نفسه لاستعادة مصروفاتك على هاتف آخر.	دخل بنفس حساب Google باش ترجع مصاريفك فتليفون آخر.
+Sign out	Se déconnecter	تسجيل الخروج	خرج من الحساب
+Owner dashboard	Espace propriétaire	لوحة المالك	لوحة مول التطبيق
+Activity sharing · On	Partage d’activité · Activé	مشاركة النشاط · مفعّلة	مشاركة النشاط · خدامة
+Activity sharing · Off	Partage d’activité · Désactivé	مشاركة النشاط · متوقفة	مشاركة النشاط · مطفّية
+Keep your file private. It includes amounts and notes.	Gardez ce fichier privé. Il contient vos montants et vos notes.	احتفظ بالملف بسرية. فهو يحتوي على المبالغ والملاحظات.	خلّي هاد الملف غير عندك، راه فيه المبالغ والملاحظات ديالك.
+Save JSON backup	Sauvegarder en JSON	حفظ نسخة بصيغة JSON	سجّل نسخة JSON
+Restore backup	Restaurer une sauvegarde	استعادة نسخة احتياطية	رجّع النسخة الاحتياطية
+Replace your records?	Remplacer vos données ?	هل تريد استبدال سجلاتك؟	واش بغيتي تبدّل السجلات ديالك؟
+This backup contains {} expenses. It replaces this profile’s expenses, budget and categories. If connected, it will sync to Drive.	Dépenses dans cette sauvegarde : {}. Elle remplacera les dépenses, le budget et les catégories de ce profil. Si vous êtes connecté, elle sera synchronisée avec Drive.	عدد المصروفات في النسخة هو {}. ستستبدل مصروفات هذا الملف وميزانيته وفئاته، وستُزامن مع Drive إذا سجّلت الدخول.	عدد المصاريف فهاد النسخة هو {}. غادي تعوّض المصاريف والميزانية والأصناف ديال هاد الحساب. إلا كنتي داخل، غادي تتزامن مع Drive.
+Replace and restore	Remplacer et restaurer	استبدال واستعادة	بدّل ورجّع النسخة
+This stops sync. Unsynced changes may only be on this phone. Your account’s local copy stays separate from your offline records.	La synchronisation s’arrête. Les modifications non synchronisées peuvent être limitées à ce téléphone. La copie locale du compte reste séparée des données hors ligne.	ستتوقف المزامنة. قد تبقى التغييرات غير المتزامنة على هذا الهاتف فقط. تظل نسخة حسابك المحلية منفصلة عن سجلاتك دون اتصال.	المزامنة غادي تحبس. التغييرات اللي ما تزامنوش يقدرو يبقاو غير فهاد التليفون. نسخة الحساب كتبقى بوحدها بعيدة على السجلات بلا حساب.
+Back up your offline records?	Sauvegarder vos données hors ligne ?	هل تريد نسخ سجلاتك المحلية احتياطيًا؟	واش بغيتي تسجّل نسخة من السجلات اللي بلا حساب؟
+Copy and sync	Copier et synchroniser	نسخ ومزامنة	نسخ وزامن
+Start empty	Commencer à zéro	البدء من الصفر	بدا من الزيرو
+Choose the copy to keep	Choisir la copie à garder	اختر النسخة التي تريد الاحتفاظ بها	اختار النسخة اللي بغيتي تخلي
+Use this phone	Sur ce téléphone	نسخة هذا الهاتف	نسخة التليفون
+Use Drive	Sur Drive	نسخة Drive	نسخة Drive
+Cancel	Annuler	إلغاء	إلغاء
+Previous month	Mois précédent	الشهر السابق	الشهر اللي فات
+Next month	Mois suivant	الشهر التالي	الشهر الجاي
+Darker violet marks higher daily spending.	Plus le violet est foncé, plus la dépense du jour est élevée.	يشير البنفسجي الداكن إلى إنفاق يومي أكبر.	كلما كان البنفسجي غامق، كلما صرفتي كثر فداك النهار.
+Over budget	Dépassement	تجاوز الميزانية	فُتّي الميزانية
+Remaining budget	Budget restant	الميزانية المتبقية	اللي بقا فالميزانية
+Edit budget	Modifier le budget	تعديل الميزانية	بدّل الميزانية
+{} spent of {}	{} dépensés sur {}	صُرف {} من {}	صرفتي {} من {}
+Monthly budget used	Part du budget utilisée	المستخدم من الميزانية الشهرية	شحال صرفتي من ميزانية الشهر
+New expense	Nouvelle dépense	مصروف جديد	مصروف جديد
+Budget and currency	Budget et devise	الميزانية والعملة	الميزانية والعملة
+Category	Catégorie	الفئة	الصنف
+Manage	Gérer	إدارة	نظّم
+Show less	Voir moins	عرض أقل	ورّيني أقل
+Note (optional)	Note (facultative)	ملاحظة (اختيارية)	ملاحظة (اختيارية)
+Save expense	Enregistrer la dépense	حفظ المصروف	سجّل المصروف
+No expenses on this day.	Aucune dépense ce jour-là.	لا توجد مصروفات في هذا اليوم.	ما صرفتي والو فهاد النهار.
+View full history	Voir tout l’historique	عرض السجل الكامل	شوف السجل كامل
+Delete {} expense	Supprimer la dépense « {} »	حذف مصروف {}	مسح مصروف {}
+Monthly total	Total mensuel	إجمالي الشهر	مجموع الشهر
+Calendar	Calendrier	التقويم	التقويم
+Search expenses	Rechercher une dépense	بحث في المصروفات	قلّب فالمصاريف
+Oldest ↑	Anciens ↑	الأقدم ↑	القدام ↑
+Newest ↓	Récents ↓	الأحدث ↓	الجداد ↓
+{} results  ·  {}	Résultats  {}  ·  {}	النتائج  {}  ·  {}	النتائج  {}  ·  {}
+Clear filters	Effacer les filtres	إزالة عوامل التصفية	حيّد الفيلترات
+Exports include unfiltered records.	Les exports incluent toutes les données sans filtre.	تشمل الملفات المُصدّرة السجلات قبل التصفية.	الملفات اللي غادي تخرّج فيها السجلات كاملين بلا فيلتر.
+{} expenses in {} days	Dépenses  {}  ·  Jours  {}	المصروفات  {}  ·  الأيام  {}	المصاريف  {}  ·  الأيام  {}
+Expand all	Tout déplier	توسيع الكل	حلّ الكل
+Collapse all	Tout replier	طي الكل	سدّ الكل
+No matching expenses.	Aucune dépense trouvée.	لا توجد مصروفات مطابقة.	ما لقينا حتى مصروف مطابق.
+Show more	Voir plus	عرض المزيد	ورّيني كثر
+Daily average	Moyenne par jour	المتوسط اليومي	المعدل فالنهار
+Top category	Première catégorie	الفئة الأعلى إنفاقًا	أكثر صنف صرفتي فيه
+Remaining	Reste	المتبقي	اللي بقا
+Spending trend	Évolution des dépenses	تطوّر الإنفاق	كيفاش كيتبدّل الصرف
+Cumulative	Cumul	تراكمي	المجموع
+Daily	Par jour	يومي	بالنهار
+12 months	12 mois	12 شهرًا	12 شهر
+Spending by category	Dépenses par catégorie	الإنفاق حسب الفئة	الصرف حسب الصنف
+By amount	Par montant	حسب المبلغ	بالمبلغ
+By frequency	Par fréquence	حسب التكرار	بعدد المرات
+By name	Par nom	حسب الاسم	بالسمية
+My colours	Mes couleurs	ألواني	الألوان ديالي
+Default colours	Par défaut	الألوان الأصلية	الألوان الأصلية
+Your categories will appear here after you add an expense.	Vos catégories apparaîtront ici après la première dépense.	ستظهر فئاتك هنا بعد إضافة مصروف.	ملي تزيد شي مصروف، غادي يبانو الأصناف ديالك هنا.
+Connecting…	Connexion…	جارٍ الاتصال…	كنربطو الحساب…
+Continue with Google	Continuer avec Google	المتابعة باستخدام Google	كمّل بحساب Google
+Connect Google account	Connecter un compte Google	ربط حساب Google	ربط حساب Google
+Sync now	Synchroniser	مزامنة الآن	زامن دابا
+Activity sharing	Partage d’activité	مشاركة النشاط	مشاركة النشاط
+Backup & sync	Sauvegarde et synchro	النسخ والمزامنة	النسخ والمزامنة
+Monthly budget	Budget mensuel	الميزانية الشهرية	ميزانية الشهر
+Choose currency	Choisir la devise	اختيار العملة	اختار العملة
+My categories	Mes catégories	فئاتي	الأصناف ديالي
+Category colour	Couleur de la catégorie	لون الفئة	لون الصنف
+Category symbols	Symboles de la catégorie	رموز الفئة	رموز الصنف
+Expense date	Date de la dépense	تاريخ المصروف	نهار المصروف
+Filter by category	Filtrer par catégorie	تصفية حسب الفئة	فلتر بالصنف
+Offline records	Données hors ligne	سجلات محلية	السجلات بلا حساب
+Sync conflict	Conflit de synchronisation	تعارض المزامنة	مشكل فالمزامنة
+Update available	Mise à jour disponible	تحديث متاح	كاين تحديث
+Back	Retour	رجوع	رجع
+‹  Back	‹  Retour	رجوع	رجع
+Close	Fermer	إغلاق	سدّ
+This month	Ce mois	هذا الشهر	هاد الشهر
+All expenses	Toutes les dépenses	كل المصروفات	كاع المصاريف
+Export {}, {}	Exporter en {}, {}	تصدير {}، {}	خرّج {}، {}
+No expenses yet	Aucune dépense pour le moment	لا توجد مصروفات حتى الآن	باقي ما صرفتي والو
+Limit  {}	Plafond  {}	الحد  {}	السقف  {}
+Running total	Cumul	المجموع التراكمي	المجموع لحد الآن
+Daily spending	Dépenses par jour	الإنفاق اليومي	الصرف بالنهار
+Monthly spending	Dépenses mensuelles	الإنفاق الشهري	الصرف بالشهر
+↔  Slide	↔  Glisser	↔  اسحب	↔  جرّ
+Spending trend. Slide to explore or use the arrows below.	Évolution des dépenses. Faites glisser le doigt ou utilisez les flèches.	تطوّر الإنفاق. اسحب للاستكشاف أو استخدم السهمين أدناه.	كيفاش تبدّل الصرف. جرّ بصبعك ولا استعمل السهمين اللي لتحت.
+Previous value	Valeur précédente	القيمة السابقة	القيمة اللي فاتت
+Next value	Valeur suivante	القيمة التالية	القيمة الجاية
+Invalid profile.	Profil non valide.	ملف شخصي غير صالح.	كاين مشكل فالحساب.
+Backup	Sauvegarde	نسخ احتياطي	النسخة
+Saved on this phone	Enregistré sur ce téléphone	محفوظ على هذا الهاتف	مسجّل فهاد التليفون
+Category unavailable.	Catégorie indisponible.	الفئة غير متاحة.	هاد الصنف ما بقاش متوفر.
+Expense added	Dépense ajoutée	تمت إضافة المصروف	تسجّل المصروف
+Save failed. Previous records kept.	Échec de l’enregistrement. Les données précédentes sont conservées.	فشل الحفظ. تم الاحتفاظ بالسجلات السابقة.	ما تسجّلش. السجلات القديمة بقات كيف ما هي.
+Pending	En attente	قيد الانتظار	كيتسنّى
+Saved on this phone. Waiting for Drive.	Enregistré sur ce téléphone. En attente de Drive.	تم الحفظ على هذا الهاتف في انتظار Drive.	تسجّل فهاد التليفون. كنتسناو Drive.
+Please wait for the current task.	Attendez la fin de l’opération.	انتظر انتهاء العملية الحالية.	تسنّى حتى تسالي العملية.
+Sync cancelled. Copies unchanged.	Synchronisation annulée. Copies inchangées.	أُلغيت المزامنة. لم تتغير النسخ.	تلغات المزامنة. النسخ بقاو كيف ما هما.
+Wait for sync to finish.	Attendez la fin de la synchronisation.	انتظر اكتمال المزامنة.	تسنّى حتى تسالي المزامنة.
+Finish or cancel Google sign-in first.	Terminez ou annulez d’abord la connexion Google.	أكمل تسجيل الدخول إلى Google أو ألغِه أولًا.	كمّل الدخول لحساب Google ولا لغيه الأول.
+Choose a category.	Choisissez une catégorie.	اختر فئة.	اختار شي صنف.
+Enter at least 0.01 {}.	Saisissez au moins 0,01 {}.	أدخل 0.01 {} على الأقل.	دخل على الأقل 0.01 {}.
+Expense deleted	Dépense supprimée	تم حذف المصروف	تمسح المصروف
+Use a category name of 1–30 characters.	Le nom doit contenir de 1 à 30 caractères.	استخدم اسمًا للفئة من 1 إلى 30 حرفًا.	سمّي الصنف بسمية فيها ما بين حرف و30 حرف.
+This category already exists.	Cette catégorie existe déjà.	هذه الفئة موجودة بالفعل.	هاد الصنف كاين من قبل.
+Category created	Catégorie créée	تم إنشاء الفئة	تزاد الصنف
+This category still has expenses.	Cette catégorie contient encore des dépenses.	لا تزال هناك مصروفات في هذه الفئة.	باقي كاينين مصاريف فهاد الصنف.
+Use a colour like #7659EE.	Utilisez une couleur comme #7659EE.	استخدم لونًا مثل ‎#7659EE.	استعمل لون بحال ‎#7659EE.
+Connecting	Connexion	جارٍ الاتصال	كنربطو
+Choose your Google account.	Choisissez votre compte Google.	اختر حساب Google.	اختار حساب Google ديالك.
+Sign in again.	Reconnectez-vous.	سجّل الدخول من جديد.	عاود دخل للحساب.
+Sync again.	Relancez la synchronisation.	أعد المزامنة.	عاود زامن.
+An export is already in progress.	Un export est en cours.	هناك تصدير قيد التنفيذ.	كاين ملف كيتصدّر دابا.
+Backup restored	Sauvegarde restaurée	تمت استعادة النسخة	ترجعات النسخة
+{} saved	Fichier {} enregistré	تم حفظ {}	تسجّل ملف {}
+Could not save {}. Try another folder.	Impossible d’enregistrer le fichier {}. Essayez un autre dossier.	تعذّر حفظ {}. جرّب مجلدًا آخر.	ما قدرناش نسجّلو {}. جرّب دوسي آخر.
+Update ready. Open App updates to install.	Mise à jour prête. Ouvrez Mises à jour pour l’installer.	التحديث جاهز. افتح تحديثات التطبيق لتثبيته.	التحديث واجد. دخل لتحديثات التطبيق باش تثبّتو.
+Download failed. Try again in App updates.	Échec du téléchargement. Réessayez dans Mises à jour.	فشل التنزيل. أعد المحاولة في تحديثات التطبيق.	ما تحمّلش. عاود جرّب فتحديثات التطبيق.
+Syncing…	Synchro…	جارٍ التزامن…	كنزامنو…
+Checking Google Drive…	Vérification de Google Drive…	جارٍ التحقق من Google Drive…	كنشوفو Google Drive…
+Please wait for the current operation.	Attendez la fin de l’opération en cours.	يرجى انتظار انتهاء العملية.	تسنّى حتى تسالي العملية.
+Service unavailable. Check your connection and try again.	Service indisponible. Vérifiez votre connexion et réessayez.	الخدمة غير متاحة. تحقق من الاتصال وحاول مجددًا.	الخدمة ما خداماش دابا. شوف الكونكسيون وعاود جرّب.
+Select your account again.	Sélectionnez à nouveau votre compte.	اختر حسابك مجددًا.	عاود اختار الحساب ديالك.
+Tap Sync now to reconnect Google Drive.	Touchez Synchroniser pour reconnecter Google Drive.	اضغط على مزامنة الآن لإعادة ربط Google Drive.	ضغط على زامن دابا باش تعاود تربط Google Drive.
+Drive access was not granted.	Accès à Drive refusé.	لم يتم منح إذن الوصول إلى Drive.	ما تعطاش الإذن للدخول لـ Drive.
+Connection cancelled. Your records are unchanged.	Connexion annulée. Vos données restent inchangées.	أُلغي الاتصال. لم تتغير سجلاتك.	تلغى الربط. السجلات ديالك ما تبدلوش.
+Invalid file location.	Emplacement de fichier non valide.	موقع الملف غير صالح.	بلاصة الملف ما صالحاش.
+All expenses · Workbook	Toutes les dépenses · Classeur	كل المصروفات · مصنف	كاع المصاريف · ملف Excel
+Monthly report	Rapport mensuel	التقرير الشهري	تقرير الشهر
+Saving {}…	Enregistrement du fichier {}…	جارٍ حفظ {}…	كنسجّلو {}…
+Choose a valid JSON backup up to 16 MB.	Choisissez une sauvegarde JSON valide de 16 Mo maximum.	اختر نسخة JSON صالحة بحجم لا يتجاوز 16 ميغابايت.	اختار نسخة JSON صحيحة ما تفوتش 16 ميغا.
+Start export again.	Relancez l’export.	أعد التصدير.	عاود خرّج الملف.
+Uploading a private backup…	Envoi de la sauvegarde privée…	جارٍ رفع نسخة احتياطية خاصة…	كنطلّعو نسخة احتياطية خاصة…
+Saving newer changes…	Enregistrement des dernières modifications…	جارٍ حفظ آخر التغييرات…	كنسجّلو آخر التغييرات…
+Synced	À jour	متزامن	تزامن
+Up to date with Drive  ·  {}	À jour sur Drive  ·  {}	متزامن مع Drive  ·  {}	متزامن مع Drive  ·  {}
+No backup was found for {}. Copy the offline expenses, categories and budget to this account? Your offline copy stays separate.	Aucune sauvegarde pour {}. Copier les dépenses, les catégories et le budget hors ligne vers ce compte ? La copie hors ligne restera distincte.	لا توجد نسخة احتياطية للحساب {}. هل تريد نسخ المصروفات والفئات والميزانية المحلية إليه؟ ستبقى النسخة المحلية منفصلة.	ما لقينا حتى نسخة احتياطية ديال {}. بغيتي تنسخ المصاريف والأصناف والميزانية اللي فالتليفون لهاد الحساب؟ النسخة المحلية غاتبقى بوحدها.
+Finish editing, then tap Sync now to restore Drive changes.	Terminez vos modifications puis touchez Synchroniser pour récupérer celles de Drive.	أنه التعديل ثم اضغط على مزامنة الآن لاستعادة تغييرات Drive.	كمّل التغييرات وضغط على زامن دابا باش ترجع التغييرات ديال Drive.
+Copies differ. Tap Sync now to review them.	Les copies diffèrent. Touchez Synchroniser pour les comparer.	النسختان مختلفتان. اضغط على مزامنة الآن لمراجعتهما.	النسختين مختلفين. ضغط على زامن دابا باش تشوفهم.
+No backup	Aucune sauvegarde	لا توجد نسخة احتياطية	ما كايناش نسخة احتياطية
+Undated	Sans date	بلا تاريخ	بلا تاريخ
+This phone	Ce téléphone	هذا الهاتف	هاد التليفون
+The chosen copy replaces the other one. Cancel to save a JSON backup first.	La copie choisie remplacera l’autre. Annulez pour sauvegarder d’abord en JSON.	ستحل النسخة المختارة محل الأخرى. ألغِ العملية لحفظ نسخة JSON أولًا.	النسخة اللي غادي تختار غادي تعوّض الأخرى. إلغاء باش تسجّل نسخة JSON الأول.
+Operation interrupted.	Opération interrompue.	توقفت العملية.	تحبسات العملية.
+File saved	Fichier enregistré	تم حفظ الملف	تسجّل الملف
+Google authorization failed. Check your account and permissions.	Autorisation Google refusée. Vérifiez votre compte et vos autorisations.	فشل تفويض Google. تحقق من الحساب والأذونات.	ما قدرناش ناخدو الإذن من Google. راجع الحساب والصلاحيات.
+Android operation failed.	Échec de l’opération Android.	فشلت عملية Android.	ما نجحاتش العملية فـ Android.
+Android could not complete this action. Please try again.	Android n’a pas pu terminer cette opération. Réessayez.	تعذّر على Android إكمال العملية. حاول مجددًا.	Android ما قدرش يكمّل هاد العملية. عاود جرّب.
+Check sync	Vérifier	راجع المزامنة	راجع الربط
+Unable to open My Expenses. Stored records were left untouched.	Impossible d’ouvrir My Expenses. Vos données ont été conservées.	تعذّر فتح My Expenses. لم تتغير البيانات المحفوظة.	ما قدرناش نحلّو My Expenses. السجلات بقاو كيف ما هما.
+Use a positive amount with up to two decimal places.	Saisissez un montant positif avec deux décimales maximum.	أدخل مبلغًا موجبًا بمنزلتين عشريتين على الأكثر.	دخل مبلغ موجب فيه جوج أرقام من بعد الفاصلة على الأكثر.
+Amount is too large.	Montant trop élevé.	المبلغ كبير جدًا.	المبلغ كبير بزاف.
+Choose up to three symbols. Tap a selected symbol to remove it.	Choisissez trois symboles au maximum. Touchez un symbole sélectionné pour le retirer.	اختر ثلاثة رموز كحد أقصى. اضغط على رمز مختار لإزالته.	اختار حتى لثلاثة ديال الرموز. ضغط على رمز مختار باش تحيّدو.
+Unknown symbol.	Symbole inconnu.	رمز غير معروف.	هاد الرمز ما معروفش.
+Backup exceeds 16 MB.	La sauvegarde dépasse 16 Mo.	يتجاوز حجم النسخة 16 ميغابايت.	النسخة فاتت 16 ميغا.
+Invalid expense data.	Données de dépenses non valides.	بيانات المصروفات غير صالحة.	معلومات المصاريف ما صالحاش.
+Records changed. Reopen the app before saving.	Les données ont changé. Rouvrez l’application avant d’enregistrer.	تغيّرت السجلات. أعد فتح التطبيق قبل الحفظ.	السجلات تبدلو. عاود حل التطبيق قبل ما تسجّل.
+Wrong Google account. No data transferred.	Compte Google incorrect. Aucune donnée transférée.	حساب Google غير صحيح. لم تُنقل أي بيانات.	ماشي هادا هو الحساب. ما تنقلات حتى معلومة.
+Invalid Drive backup. Neither copy was replaced.	Sauvegarde Drive non valide. Les deux copies sont intactes.	نسخة Drive غير صالحة. لم تُستبدل أي نسخة.	نسخة Drive ما صالحاش. حتى نسخة ما تبدلات.
+Incomplete Drive search. Please retry.	Recherche Drive incomplète. Réessayez.	لم يكتمل البحث في Drive. أعد المحاولة.	البحث فـ Drive ما سالاش. عاود جرّب.
+Drive changed. Sync again to compare copies.	Drive a changé. Relancez la synchronisation pour comparer les copies.	تغيّرت بيانات Drive. أعد المزامنة للمقارنة.	تبدلات نسخة Drive. عاود زامن باش تقارن النسختين.
+Drive returned HTTP {}. Check access and retry.	Erreur Drive HTTP {}. Vérifiez les accès et réessayez.	أعاد Drive خطأ HTTP {}. تحقق من الأذونات وحاول مجددًا.	كاين خطأ HTTP {} فـ Drive. شوف الصلاحيات وعاود جرّب.
+Unable to save settings.	Impossible d’enregistrer les paramètres.	تعذّر حفظ الإعدادات.	ما قدرناش نسجّلو الإعدادات.
+Cannot open file.	Impossible d’ouvrir le fichier.	تعذّر فتح الملف.	ما قدرناش نحلّو الملف.
+File exceeds 16 MB.	Le fichier dépasse 16 Mo.	حجم الملف يتجاوز 16 ميغابايت.	الملف فات 16 ميغا.
+Cannot open destination.	Impossible d’ouvrir la destination.	تعذر فتح الوجهة.	ما قدرناش نحلّو بلاصة الحفظ.
+Choose your account for My Expenses	Choisissez votre compte pour My Expenses	اختر حسابك لتطبيق My Expenses	اختار الحساب ديالك لـ My Expenses
+Check Google Play for updates to this installation.	Consultez les mises à jour dans Google Play.	تحقق من وجود تحديثات على Google Play.	شوف واش كاين تحديث فـ Google Play.
+Checking GitHub…	Vérification sur GitHub…	جارٍ التحقق من GitHub…	كنقلّبو فـ GitHub…
+Installed  ·  {}	Version installée  ·  {}	الإصدار المثبّت  ·  {}	النسخة اللي عندك  ·  {}
+Check unavailable	Vérification impossible	تعذّر التحقق	ما قدرناش نتأكدو
+You're up to date	Application à jour	لديك أحدث إصدار	عندك آخر نسخة
+Try again later or open GitHub to see available releases.	Réessayez plus tard ou consultez les versions sur GitHub.	حاول لاحقًا أو افتح GitHub لعرض الإصدارات المتاحة.	عاود جرّب من بعد ولا شوف النسخ اللي كاينين فـ GitHub.
+Cancel download	Annuler le téléchargement	إلغاء التنزيل	حبس التحميل
+Continue using app	Continuer dans l’application	متابعة استخدام التطبيق	كمّل فالتطبيق
+Install update	Installer la mise à jour	تثبيت التحديث	ثبّت التحديث
+Download update	Télécharger la mise à jour	تنزيل التحديث	حمّل التحديث
+Not now	Pas maintenant	ليس الآن	دابا لا
+Release notes on GitHub	Nouveautés sur GitHub	تفاصيل الإصدار على GitHub	الجديد فـ GitHub
+Check for updates	Rechercher une mise à jour	البحث عن تحديثات	قلّب على تحديث
+GitHub releases	Versions sur GitHub	إصدارات GitHub	النسخ فـ GitHub
+Update notifications	Alertes de mise à jour	إشعارات التحديثات	إشعارات التحديث
+Android alerts are on. You choose when to download.	Alertes Android activées. Vous choisissez quand télécharger.	إشعارات Android مفعّلة. أنت تختار وقت التنزيل.	إشعارات Android خدامين. نتا اللي كتختار وقتاش تحمّل.
+Get an alert even when the app is closed.	Recevez une alerte même si l’application est fermée.	تلقَّ إشعارًا حتى لو كان التطبيق مغلقًا.	يوصلك إشعار حتى إلا كان التطبيق مسدود.
+Notification settings	Paramètres des notifications	إعدادات الإشعارات	إعدادات الإشعارات
+Enable notifications	Activer les notifications	تفعيل الإشعارات	شعل الإشعارات
+Checks use the public GitHub release list. Your expenses stay private.	La vérification utilise les versions publiques sur GitHub. Vos dépenses restent privées.	يُفحص سجل الإصدارات العام على GitHub. تظل مصروفاتك خاصة.	كنشوفو النسخ اللي فـ GitHub. مصاريفك كيبقاو خاصّين بيك.
+Checking signature…	Vérification de la signature…	جارٍ التحقق من التوقيع…	كنراجعو التوقيع…
+Downloading  ·  {}%	Téléchargement  ·  {}%	جارٍ التنزيل  ·  {}%	كنحمّلو  ·  {}%
+You can keep using My Expenses during the download.	Vous pouvez utiliser My Expenses pendant le téléchargement.	يمكنك استخدام My Expenses أثناء التنزيل.	تقدر تبقى خدام بـ My Expenses حتى يسالي التحميل.
+Download verified. Android will ask you to confirm the update.	Fichier vérifié. Android vous demandera de confirmer la mise à jour.	تم التحقق من الملف. سيطلب منك Android تأكيد التحديث.	تأكّدنا من الملف. Android غادي يطلب منك تأكّد التحديث.
+Download or verification failed. Check your connection and storage, then try again.	Échec du téléchargement ou de la vérification. Vérifiez votre connexion et l’espace libre, puis réessayez.	فشل التنزيل أو التحقق. راجع الاتصال ومساحة التخزين وحاول مجددًا.	ما نجحش التحميل ولا التحقق. شوف الكونكسيون والبلاصة فالتليفون وعاود جرّب.
+{} MB  ·  Download here, then confirm the update in Android.	{} Mo  ·  Téléchargez ici, puis confirmez dans Android.	{} ميغابايت  ·  نزّل من هنا ثم أكّد التحديث في Android.	{} ميغا  ·  حمّل من هنا ومن بعد أكّد التحديث فـ Android.
+Permission was not granted. You can try again later.	Autorisation refusée. Vous pourrez réessayer plus tard.	لم يتم منح الإذن. يمكنك المحاولة لاحقًا.	ما تعطاش الإذن. تقدر تعاود تجرّب من بعد.
+Allow updates from My Expenses, then return here.	Autorisez les mises à jour depuis My Expenses, puis revenez ici.	اسمح بالتحديث من My Expenses ثم عد إلى هنا.	سمح بالتحديث من My Expenses ومن بعد رجع لهنا.
+My Expenses {} is available	My Expenses {} est disponible	يتوفر إصدار My Expenses {}	خرجت نسخة My Expenses {}
+Open My Expenses to download this update.	Ouvrez My Expenses pour télécharger cette mise à jour.	افتح My Expenses لتنزيل التحديث.	حلّ My Expenses باش تحمّل التحديث.
+View update	Voir la mise à jour	عرض التحديث	شوف التحديث
+Enter the 26 characters from your private setup key.	Saisissez les 26 caractères de votre clé privée de configuration.	أدخل الأحرف والأرقام الـ 26 لمفتاح الإعداد الخاص بك.	دخل 26 حرف ورقم ديال مفتاح الإعداد الخاص بيك.
+The setup key was not accepted.	Clé de configuration refusée.	لم يُقبل مفتاح الإعداد.	مفتاح الإعداد ما تقبلش.
+Could not refresh. Check your connection and retry.	Actualisation impossible. Vérifiez votre connexion et réessayez.	تعذّر التحديث. تحقق من الاتصال وحاول مجددًا.	ما قدرناش نجدّدو الأرقام. شوف الكونكسيون وعاود جرّب.
+Activity sharing is on	Partage d’activité activé	مشاركة النشاط مفعّلة	مشاركة النشاط خدامة
+Activity sharing is off	Partage d’activité désactivé	مشاركة النشاط متوقفة	مشاركة النشاط مطفّية
+Help count active accounts. While you use the app, it sends a coded account ID to My Expenses on Cloudflare about every two minutes.	Aidez à compter les comptes actifs. Pendant l’utilisation, l’application envoie un identifiant de compte codé au service My Expenses sur Cloudflare toutes les deux minutes environ.	ساهم في إحصاء الحسابات النشطة. أثناء استخدام التطبيق، يُرسَل معرّف حساب مُرمّز إلى خدمة My Expenses على Cloudflare كل دقيقتين تقريبًا.	عاونّا نحسبو الحسابات النشيطة. ملي كتستعمل التطبيق، كيصيفط رمز ديال الحساب لخدمة My Expenses فـ Cloudflare تقريبا كل جوج دقايق.
+Only a protected ID and last check-in are stored for up to 30 days, with hourly cleanup. The owner sees totals. No email, expenses or Google tokens are sent.	Seuls l’identifiant protégé et la dernière activité sont conservés 30 jours, avec un nettoyage toutes les heures. Le propriétaire voit les totaux. Aucun e-mail, aucune dépense ni aucun jeton Google ne sont envoyés.	يُحفَظ المعرّف المحمي ووقت آخر نشاط لمدة 30 يومًا مع تنظيف كل ساعة. يرى المالك المجاميع فقط. لا يُرسَل بريد إلكتروني أو مصروفات أو رموز دخول Google.	كنخزّنو غير الرمز المحمي ووقت آخر نشاط لمدة 30 يوم، وكيتنقّاو السجلات كل ساعة. مول التطبيق كيشوف غير المجاميع. ما كنصيفطو لا الإيميل لا المصاريف لا رموز الدخول ديال Google.
+This choice applies to this account on this device. Turning it off requests deletion. Another opted-in phone may check in again.	Ce choix vaut pour ce compte sur cet appareil. Désactiver le partage demande la suppression. Un autre téléphone où le partage est activé peut signaler une nouvelle activité.	ينطبق الاختيار على هذا الحساب في هذا الجهاز. يطلب إيقاف المشاركة حذف السجل. قد يرسل هاتف آخر مفعّل نشاطًا جديدًا.	هاد الاختيار غير لهاد الحساب فهاد التليفون. ملي كتطفّي المشاركة كنطلبو المسح. تليفون آخر فيه المشاركة خدامة يقدر يصيفط النشاط من جديد.
+Turn off and remove	Désactiver et supprimer	إيقاف وحذف	طفّي ومسح
+Share activity	Partager mon activité	مشاركة النشاط	شارك النشاط
+Done	Terminé	تم	صافي
+Verify this device	Vérifier cet appareil	التحقق من الجهاز	تأكّد من هاد التليفون
+Enter your private owner setup key once on this phone. It is separate from your Google password.	Saisissez une fois votre clé privée de propriétaire sur ce téléphone. Elle est différente du mot de passe Google.	أدخل مفتاح إعداد المالك الخاص مرة واحدة على هذا الهاتف. يختلف عن كلمة مرور Google.	دخل مفتاح مول التطبيق الخاص بيك مرة وحدة فهاد التليفون. راه مختلف على الموط دو پاس ديال Google.
+Owner setup key	Clé du propriétaire	مفتاح إعداد المالك	مفتاح مول التطبيق
+Unlock dashboard	Ouvrir le tableau de bord	فتح لوحة التحكم	حلّ لوحة التحكم
+Active in the last 5 minutes	Actifs ces 5 dernières minutes	النشطون في آخر 5 دقائق	النشيطين فآخر 5 دقايق
+Last 30 days	30 derniers jours	آخر 30 يومًا	آخر 30 يوم
+APK downloads	Téléchargements APK	تنزيلات APK	تحميلات APK
+Activity counts opted-in Google accounts, once per account across devices. GitHub downloads include repeat downloads and updates.	Chaque compte Google participant est compté une fois, tous appareils confondus. Les téléchargements GitHub incluent les répétitions et les mises à jour.	يُحسب كل حساب Google مشارك مرة واحدة عبر الأجهزة. تشمل تنزيلات GitHub التكرار والتحديثات.	كنحسبو كل حساب Google مشارك مرة وحدة حتى إلا كان فبزاف ديال الأجهزة. تحميلات GitHub فيها حتى التحميلات المكررة والتحديثات.
+GitHub counts are unavailable. Try refreshing later.	Chiffres GitHub indisponibles. Réessayez plus tard.	إحصاءات GitHub غير متاحة. حاول لاحقًا.	أرقام GitHub ما متوفراش. عاود جرّب من بعد.
+Refreshing totals…	Actualisation…	جارٍ تحديث المجاميع…	كنجدّدو الأرقام…
+Refresh totals	Actualiser les totaux	تحديث المجاميع	جدّد الأرقام
+Forget setup key	Oublier la clé	نسيان مفتاح الإعداد	حيّد مفتاح الإعداد
+Bread	Pain	خبز	الخبز
+Vegetables	Légumes	خضراوات	الخضرة
+Fruit	Fruits	فواكه	الفواكه
+Meat & fish	Viande et poisson	لحوم وأسماك	اللحم والحوت
+Groceries	Épicerie	مواد غذائية	التقضية
+Rent	Loyer	إيجار	الكرا
+Transport	Transport	النقل	التنقّل
+Phone & internet	Téléphone et internet	الهاتف والإنترنت	التليفون والنت
+Other	Autre	أخرى	حوايج خرين
+Food	Cuisine	الطعام	الماكلة
+Home	Maison	المنزل	الدار
+Travel	Voyage	السفر	السفر
+More	Autres	المزيد	أخرى
+Fish	Poisson	سمك	الحوت
+Coffee	Café	قهوة	القهوة
+Dining	Restaurant	مطعم	المطعم
+Pizza	Pizza	بيتزا	البيتزا
+Milk	Lait	حليب	الحليب
+Cake	Gâteau	كعك	الحلوى
+Drinks	Boissons	مشروبات	المشروبات
+Eggs	Œufs	بيض	البيض
+Phone	Téléphone	هاتف	التليفون
+Health	Santé	صحة	الصحة
+Clothes	Vêtements	ملابس	الحوايج
+Water	Eau	ماء	الما
+Power	Électricité	كهرباء	الضو
+Wi-Fi	Wi-Fi	واي فاي	الويفي
+Furniture	Meubles	أثاث	الفراش
+Repairs	Entretien	إصلاحات	التصليح
+Pets	Animaux	حيوانات أليفة	الحيوانات
+Books	Livres	كتب	الكتب
+Baby	Bébé	رضيع	البيبي
+Bus	Bus	حافلة	الطوبيس
+Car	Voiture	سيارة	الطوموبيل
+Fuel	Carburant	وقود	المازوط
+Bike	Vélo	دراجة	البيكالة
+Train	Train	قطار	التران
+Flight	Avion	طيران	الطيارة
+Hotel	Hôtel	فندق	لوطيل
+Places	Lieux	أماكن	البلايص
+Parking	Parking	موقف	الباركينگ
+Boat	Bateau	قارب	الباطو
+Holiday	Vacances	عطلة	العطلة
+Luggage	Bagages	أمتعة	الباگاج
+Gifts	Cadeaux	هدايا	الهدايا
+Card	Carte	بطاقة	الكارطة
+Wallet	Portefeuille	محفظة	الجزدان
+Work	Travail	عمل	الخدمة
+Sports	Sport	رياضة	الرياضة
+Music	Musique	موسيقى	الموسيقى
+Games	Jeux	ألعاب	الألعاب
+Cinema	Cinéma	سينما	السينيما
+Care	Soins	عناية	العناية
+Shopping	Achats	تسوّق	التسوق
+Star	Étoile	نجمة	نجمة
+Automatic · {}	Automatique · {}	تلقائي · {}	تلقائي · {}
+Choose up to 3 symbols	Jusqu’à 3 symboles	اختر حتى 3 رموز	اختار حتى لـ 3 رموز
+Reset	Réinitialiser	إعادة ضبط	رجّع الأصل
+{} symbols	Symboles · {}	رموز {}	رموز ديال {}
+Symbol: {}	Symbole · {}	رمز {}	رمز {}
+Apply symbols	Appliquer les symboles	تطبيق الرموز	استعمل الرموز
+Saturation and brightness	Saturation et luminosité	التشبع والسطوع	قوة اللون والضو
+Hue	Teinte	درجة اللون	درجة اللون
+expense	dépense	مصروف	مصروف
+expenses	dépenses	مصروفات	مصاريف
+Created on	Créé le	تاريخ الإنشاء	تدار نهار
+Page {} of {}	Page {} sur {}	صفحة {} من {}	صفحة {} من {}
+{}% of budget used	{} % du budget utilisé	استُخدم {}٪ من الميزانية	صرفتي {}٪ من الميزانية
+Monthly budget is zero	Le budget mensuel est nul	الميزانية الشهرية صفر	ميزانية الشهر صفر
+No expenses this month	Aucune dépense ce mois-ci	لا مصروفات هذا الشهر	ما صرفتي والو هاد الشهر
+Peak of {} on {}	Maximum de {} le {}	أعلى إنفاق {} يوم {}	أكثر مبلغ صرفتيه {} نهار {}
+Last 12 months	12 derniers mois	آخر 12 شهرًا	آخر 12 شهر
+Budget in {}	Budget en {}	الميزانية بعملة {}	الميزانية بـ {}
+Monthly breakdown	Répartition mensuelle	التوزيع الشهري	تقسيم الشهر
+Others ({})	Autres ({})	أخرى ({})	أخرى ({})
+No expenses	Aucune dépense	لا مصروفات	ما كاينينش مصاريف
+Categories continued	Catégories (suite)	بقية الفئات	باقي الأصناف
+No categories used this month.	Aucune catégorie ce mois-ci.	لم تُستخدم أي فئة هذا الشهر.	ما استعملتي حتى صنف هاد الشهر.
+Amount	Montant	المبلغ	المبلغ
+Share	Part	النسبة	النسبة
+Expense log	Journal des dépenses	سجل المصروفات	سجل المصاريف
+Date	Date	التاريخ	التاريخ
+Description	Description	الوصف	التفاصيل
+Page total	Total de la page	مجموع الصفحة	مجموع الصفحة
+Monthly report in {}	Rapport mensuel en {}	التقرير الشهري بعملة {}	تقرير الشهر بـ {}
+Could not generate PDF report.	Création du PDF impossible.	تعذّر إنشاء تقرير PDF.	ما قدرناش نوجدو تقرير PDF.
+Full history	Historique complet	السجل الكامل	السجل كامل
+Visible totals	Totaux visibles	المجاميع الظاهرة	المجاميع اللي باينة
+Filter by date, category or amount. Other sheets still show the full totals.	Filtrez par date, catégorie ou montant. Les autres feuilles conservent les totaux complets.	صفِّ حسب التاريخ أو الفئة أو المبلغ. تعرض الأوراق الأخرى المجاميع الكاملة.	فلتر بالتاريخ ولا الصنف ولا المبلغ. الأوراق الأخرى كيبقاو فيهم المجاميع كاملين.
+The balance is the monthly budget minus all expenses up to and including that date.	Le solde correspond au budget mensuel moins les dépenses cumulées jusqu’à cette date incluse.	الرصيد هو ميزانية الشهر مطروحًا منها مجموع المصروفات حتى ذلك التاريخ شاملًا.	الباقي هو ميزانية الشهر ناقص المصاريف حتى لهاد النهار، حتى هو محسوب.
+Expenses	Dépenses	المصروفات	المصاريف
+Balance	Solde	الرصيد	اللي بقا
+Budget used	Budget utilisé	الميزانية المستخدمة	اللي تصرف
+12 months of spending	Dépenses sur 12 mois	الإنفاق خلال 12 شهرًا	الصرف فـ 12 شهر
+Amounts in {}. The budget on the Summary sheet applies to all 12 months. A dash means zero.	Montants en {}. Le budget de la feuille Résumé vaut pour les 12 mois. Un tiret indique zéro.	المبالغ بعملة {}. تنطبق ميزانية ورقة الملخص على الأشهر الـ 12. تعني الشرطة صفرًا.	المبالغ بـ {}. ميزانية ورقة الخلاصة كتنطبق على 12 شهر كاملين. الشرطة كتعني صفر.
+Total	Total	المجموع	المجموع
+Budget	Budget	الميزانية	الميزانية
+Expense count	Nombre de dépenses	عدد المصروفات	عدد المصاريف
+Total in {}	Total en {}	المجموع بعملة {}	المجموع بـ {}
+Spent	Dépensé	المُنفَق	اللي تصرف
+Monthly balance	Solde du mois	رصيد الشهر	باقي الشهر
+Edit the budget in blue or change transactions on the Entries sheet to update the summary.	Modifiez le budget en bleu ou les opérations de la feuille Écritures pour actualiser le résumé.	عدّل الميزانية باللون الأزرق أو غيّر العمليات في ورقة السجلات لتحديث الملخص.	بدّل الميزانية بالزرق ولا العمليات فورقة السجلات باش تتجدّد الخلاصة.
+Daily spending in {}	Dépenses par jour en {}	الإنفاق اليومي بعملة {}	الصرف اليومي بـ {}
+Average	Moyenne	المتوسط	المعدل
+Monthly share	Part du mois	نسبة الشهر	نسبة الشهر
+Relative size	Proportion	الحجم النسبي	الحصة
+No expenses recorded this month.	Aucune dépense enregistrée ce mois-ci.	لا توجد مصروفات مسجلة لهذا الشهر.	ما تسجّل حتى مصروف هاد الشهر.
+Summary	Résumé	الملخص	الخلاصة
+Entries	Écritures	السجلات	السجلات
+Monthly	Par mois	شهري	بالشهر
+Amount in {}	Montant en {}	المبلغ بعملة {}	المبلغ بـ {}
+Moroccan Dirham	Dirham marocain	درهم مغربي	الدرهم المغربي
+US Dollar	Dollar des États-Unis	دولار أمريكي	الدولار الأمريكي
+UAE Dirham	Dirham des Émirats arabes unis	درهم إماراتي	درهم إماراتي
+Afghani	Afghani afghan	أفغاني	أفغاني
+Lek	Lek albanais	ليك ألباني	ليك ألباني
+Armenian Dram	Dram arménien	درام أرميني	درام أرميني
+Kwanza	Kwanza angolais	كوانزا أنغولي	كوانزا أنغولي
+Argentine Peso	Peso argentin	بيزو أرجنتيني	بيزو أرجنتيني
+Australian Dollar	Dollar australien	دولار أسترالي	دولار أسترالي
+Aruban Florin	Florin arubais	فلورن أروبي	فلورن أروبي
+Azerbaijan Manat	Manat azéri	مانات أذربيجان	مانات أذربيجان
+Convertible Mark	Mark convertible bosniaque	مارك البوسنة والهرسك قابل للتحويل	مارك البوسنة والهرسك قابل للتحويل
+Barbados Dollar	Dollar barbadien	دولار بربادوسي	دولار بربادوسي
+Taka	Taka bangladeshi	تاكا بنغلاديشي	تاكا بنغلاديشي
+Bahraini Dinar	Dinar bahreïni	دينار بحريني	دينار بحريني
+Burundi Franc	Franc burundais	فرنك بروندي	فرنك بروندي
+Bermudian Dollar	Dollar bermudien	دولار برمودي	دولار برمودي
+Brunei Dollar	Dollar brunéien	دولار بروناي	دولار بروناي
+Boliviano	Boliviano bolivien	بوليفيانو بوليفي	بوليفيانو بوليفي
+Brazilian Real	Réal brésilien	ريال برازيلي	ريال برازيلي
+Bahamian Dollar	Dollar bahaméen	دولار باهامي	دولار باهامي
+Ngultrum	Ngultrum bouthanais	نولتوم بوتاني	نولتوم بوتاني
+Pula	Pula botswanais	بولا بتسواني	بولا بتسواني
+Belarusian Ruble	Rouble biélorusse	روبل بيلاروسي	روبل بيلاروسي
+Belize Dollar	Dollar bélizéen	دولار بليزي	دولار بليزي
+Canadian Dollar	Dollar canadien	دولار كندي	الدولار الكندي
+Congolese Franc	Franc congolais	فرنك كونغولي	فرنك كونغولي
+Swiss Franc	Franc suisse	فرنك سويسري	فرنك سويسري
+Chilean Peso	Peso chilien	بيزو تشيلي	بيزو تشيلي
+Yuan Renminbi	Yuan renminbi chinois	يوان صيني	يوان صيني
+Colombian Peso	Peso colombien	بيزو كولومبي	بيزو كولومبي
+Costa Rican Colon	Colón costaricain	كولن كوستاريكي	كولن كوستاريكي
+Cuban Peso	Peso cubain	بيزو كوبي	بيزو كوبي
+Cabo Verde Escudo	Escudo capverdien	اسكودو الرأس الأخضر	اسكودو الرأس الأخضر
+Czech Koruna	Couronne tchèque	كرونة تشيكية	كرونة تشيكية
+Djibouti Franc	Franc djiboutien	فرنك جيبوتي	فرنك جيبوتي
+Danish Krone	Couronne danoise	كرونة دنماركية	كرونة دنماركية
+Dominican Peso	Peso dominicain	بيزو الدومنيكان	بيزو الدومنيكان
+Algerian Dinar	Dinar algérien	دينار جزائري	دينار جزائري
+Egyptian Pound	Livre égyptienne	جنيه مصري	جنيه مصري
+Nakfa	Nafka érythréen	ناكفا أريتري	ناكفا أريتري
+Ethiopian Birr	Birr éthiopien	بير أثيوبي	بير أثيوبي
+Euro	Euro	يورو	الأورو
+Fiji Dollar	Dollar fidjien	دولار فيجي	دولار فيجي
+Falkland Islands Pound	Livre des îles Malouines	جنيه جزر فوكلاند	جنيه جزر فوكلاند
+Pound Sterling	Livre sterling	جنيه إسترليني	الجنيه البريطاني
+Lari	Lari géorgien	لارى جورجي	لارى جورجي
+Ghana Cedi	Cédi ghanéen	سيدي غانا	سيدي غانا
+Gibraltar Pound	Livre de Gibraltar	جنيه جبل طارق	جنيه جبل طارق
+Dalasi	Dalasi gambien	دلاسي غامبي	دلاسي غامبي
+Guinean Franc	Franc guinéen	فرنك غينيا	فرنك غينيا
+Quetzal	Quetzal guatémaltèque	كوتزال غواتيمالا	كوتزال غواتيمالا
+Guyana Dollar	Dollar du Guyana	دولار غيانا	دولار غيانا
+Hong Kong Dollar	Dollar de Hong Kong	دولار هونغ كونغ	دولار هونغ كونغ
+Lempira	Lempira hondurien	ليمبيرا هنداروس	ليمبيرا هنداروس
+Gourde	Gourde haïtienne	جوردى هايتي	جوردى هايتي
+Forint	Forint hongrois	فورينت هنغاري	فورينت هنغاري
+Rupiah	Roupie indonésienne	روبية إندونيسية	روبية إندونيسية
+New Israeli Sheqel	Nouveau shekel israélien	شيكل إسرائيلي جديد	شيكل إسرائيلي جديد
+Indian Rupee	Roupie indienne	روبية هندي	روبية هندي
+Iraqi Dinar	Dinar irakien	دينار عراقي	دينار عراقي
+Iranian Rial	Riyal iranien	ريال إيراني	ريال إيراني
+Iceland Krona	Couronne islandaise	كرونة أيسلندية	كرونة أيسلندية
+Jamaican Dollar	Dollar jamaïcain	دولار جامايكي	دولار جامايكي
+Jordanian Dinar	Dinar jordanien	دينار أردني	دينار أردني
+Yen	Yen japonais	ين ياباني	ين ياباني
+Kenyan Shilling	Shilling kényan	شلن كينيي	شلن كينيي
+Som	Som kirghize	سوم قيرغستاني	سوم قيرغستاني
+Riel	Riel cambodgien	رييال كمبودي	رييال كمبودي
+Comorian Franc	Franc comorien	فرنك جزر القمر	فرنك جزر القمر
+North Korean Won	Won nord-coréen	وون كوريا الشمالية	وون كوريا الشمالية
+Won	Won sud-coréen	وون كوريا الجنوبية	وون كوريا الجنوبية
+Kuwaiti Dinar	Dinar koweïtien	دينار كويتي	دينار كويتي
+Cayman Islands Dollar	Dollar des îles Caïmans	دولار جزر كيمن	دولار جزر كيمن
+Tenge	Tenge kazakh	تينغ كازاخستاني	تينغ كازاخستاني
+Lao Kip	Kip laotien	كيب لاوسي	كيب لاوسي
+Lebanese Pound	Livre libanaise	جنيه لبناني	جنيه لبناني
+Sri Lanka Rupee	Roupie srilankaise	روبية سريلانكية	روبية سريلانكية
+Liberian Dollar	Dollar libérien	دولار ليبيري	دولار ليبيري
+Loti	Loti lesothan	لوتي ليسوتو	لوتي ليسوتو
+Libyan Dinar	Dinar libyen	دينار ليبي	دينار ليبي
+Moldovan Leu	Leu moldave	ليو مولدوفي	ليو مولدوفي
+Malagasy Ariary	Ariary malgache	أرياري مدغشقر	أرياري مدغشقر
+Denar	Denar macédonien	دينار مقدوني	دينار مقدوني
+Kyat	Kyat myanmarais	كيات ميانمار	كيات ميانمار
+Tugrik	Tugrik mongol	توغروغ منغولي	توغروغ منغولي
+Pataca	Pataca macanaise	باتاكا ماكاوي	باتاكا ماكاوي
+Ouguiya	Ouguiya mauritanien	أوقية موريتانية	أوقية موريتانية
+Mauritius Rupee	Roupie mauricienne	روبية موريشيوسية	روبية موريشيوسية
+Rufiyaa	Rufiyaa maldivienne	روفيه جزر المالديف	روفيه جزر المالديف
+Malawi Kwacha	Kwacha malawite	كواشا مالاوي	كواشا مالاوي
+Mexican Peso	Peso mexicain	بيزو مكسيكي	بيزو مكسيكي
+Malaysian Ringgit	Ringgit malais	رينغيت ماليزي	رينغيت ماليزي
+Mozambique Metical	Metical mozambicain	متكال موزمبيقي	متكال موزمبيقي
+Namibia Dollar	Dollar namibien	دولار ناميبي	دولار ناميبي
+Naira	Naira nigérian	نايرا نيجيري	نايرا نيجيري
+Cordoba Oro	Córdoba oro nicaraguayen	قرطبة نيكاراغوا	قرطبة نيكاراغوا
+Norwegian Krone	Couronne norvégienne	كرونة نرويجية	كرونة نرويجية
+Nepalese Rupee	Roupie népalaise	روبية نيبالي	روبية نيبالي
+New Zealand Dollar	Dollar néo-zélandais	دولار نيوزيلندي	دولار نيوزيلندي
+Rial Omani	Riyal omanais	ريال عماني	ريال عماني
+Balboa	Balboa panaméen	بالبوا بنمي	بالبوا بنمي
+Sol	Sol péruvien	سول بيروفي	سول بيروفي
+Kina	Kina papouan-néo-guinéen	كينا بابوا غينيا الجديدة	كينا بابوا غينيا الجديدة
+Philippine Peso	Peso philippin	بيزو فلبيني	بيزو فلبيني
+Pakistan Rupee	Roupie pakistanaise	روبية باكستاني	روبية باكستاني
+Zloty	Zloty polonais	زلوتي بولندي	زلوتي بولندي
+Guarani	Guaraní paraguayen	غواراني باراغواي	غواراني باراغواي
+Qatari Rial	Riyal qatari	ريال قطري	ريال قطري
+Romanian Leu	Leu roumain	ليو روماني	ليو روماني
+Serbian Dinar	Dinar serbe	دينار صربي	دينار صربي
+Russian Ruble	Rouble russe	روبل روسي	روبل روسي
+Rwanda Franc	Franc rwandais	فرنك رواندي	فرنك رواندي
+Saudi Riyal	Riyal saoudien	ريال سعودي	ريال سعودي
+Solomon Islands Dollar	Dollar des îles Salomon	دولار جزر سليمان	دولار جزر سليمان
+Seychelles Rupee	Roupie des Seychelles	روبية سيشيلية	روبية سيشيلية
+Sudanese Pound	Livre soudanaise	جنيه سوداني	جنيه سوداني
+Swedish Krona	Couronne suédoise	كرونة سويدية	كرونة سويدية
+Singapore Dollar	Dollar de Singapour	دولار سنغافوري	دولار سنغافوري
+Saint Helena Pound	Livre de Sainte-Hélène	جنيه سانت هيلين	جنيه سانت هيلين
+Leone	Leone sierra-léonais	ليون سيراليوني	ليون سيراليوني
+Somali Shilling	Shilling somalien	شلن صومالي	شلن صومالي
+Surinam Dollar	Dollar surinamais	دولار سورينامي	دولار سورينامي
+South Sudanese Pound	Livre sud-soudanaise	جنيه جنوب السودان	جنيه جنوب السودان
+Dobra	Dobra santoméen	دوبرا ساو تومي وبرينسيبي	دوبرا ساو تومي وبرينسيبي
+El Salvador Colon	Colón salvadorien	كولون سلفادوري	كولون سلفادوري
+Syrian Pound	Livre syrienne	ليرة سورية	ليرة سورية
+Lilangeni	Lilangeni swazi	ليلانجيني سوازيلندي	ليلانجيني سوازيلندي
+Baht	Baht thaïlandais	باخت تايلاندي	باخت تايلاندي
+Somoni	Somoni tadjik	سوموني طاجيكستاني	سوموني طاجيكستاني
+Turkmenistan New Manat	Nouveau manat turkmène	مانات تركمانستان	مانات تركمانستان
+Tunisian Dinar	Dinar tunisien	دينار تونسي	دينار تونسي
+Pa’anga	Pa’anga tongan	بانغا تونغا	بانغا تونغا
+Turkish Lira	Livre turque	ليرة تركية	ليرة تركية
+Trinidad and Tobago Dollar	Dollar de Trinité-et-Tobago	دولار ترينداد وتوباغو	دولار ترينداد وتوباغو
+New Taiwan Dollar	Nouveau dollar taïwanais	دولار تايواني	دولار تايواني
+Tanzanian Shilling	Shilling tanzanien	شلن تنزاني	شلن تنزاني
+Hryvnia	Hryvnia ukrainienne	هريفنيا أوكراني	هريفنيا أوكراني
+Uganda Shilling	Shilling ougandais	شلن أوغندي	شلن أوغندي
+Peso Uruguayo	Peso uruguayen	بيزو اوروغواي	بيزو اوروغواي
+Uzbekistan Sum	Sum ouzbek	سوم أوزبكستاني	سوم أوزبكستاني
+Bolívar Soberano	Bolivar vénézuélien	بوليفار فنزويلي	بوليفار فنزويلي
+Dong	Dông vietnamien	دونج فيتنامي	دونج فيتنامي
+Vatu	Vatu vanuatuan	فاتو فانواتو	فاتو فانواتو
+Tala	Tala samoan	تالا ساموا	تالا ساموا
+CFA Franc BEAC	Franc CFA (BEAC)	فرنك وسط أفريقي	فرنك وسط أفريقي
+East Caribbean Dollar	Dollar des Caraïbes orientales	دولار شرق الكاريبي	دولار شرق الكاريبي
+Caribbean Guilder	Florin caribéen	غيلدر كاريبي	غيلدر كاريبي
+CFA Franc BCEAO	Franc CFA (BCEAO)	فرنك غرب أفريقي	فرنك غرب أفريقي
+CFP Franc	Franc CFP	فرنك سي إف بي	فرنك سي إف بي
+Yemeni Rial	Riyal yéménite	ريال يمني	ريال يمني
+Rand	Rand sud-africain	راند جنوب أفريقيا	راند جنوب أفريقيا
+Zambian Kwacha	Kwacha zambien	كواشا زامبي	كواشا زامبي
+Zimbabwe Gold	Or du Zimbabwe	ذهب زيمبابوي	ذهب زيمبابوي
+Mvdol	Mvdol bolivien	مفدول بوليفي	مفدول بوليفي
+WIR Euro	Euro WIR	يورو وير	يورو وير
+WIR Franc	Franc WIR	فرنك وير	فرنك وير
+Unidad de Fomento	Unité de développement chilienne	وحدة التنمية التشيلية	وحدة التنمية التشيلية
+Unidad de Valor Real	Unité de valeur réelle	وحدة القيمة الحقيقية الكولومبية	وحدة القيمة الحقيقية الكولومبية
+Mexican Unidad de Inversion (UDI)	Unité d’investissement mexicaine	وحدة الاستثمار المكسيكية	وحدة الاستثمار المكسيكية
+US Dollar (Next day)	Dollar des Etats-Unis (jour suivant)	دولار أمريكي (اليوم التالي)‏	دولار أمريكي (اليوم التالي)‏
+Uruguay Peso en Unidades Indexadas (UI)	Peso uruguayen indexé	بيزو أوروغواي المفهرس	بيزو أوروغواي المفهرس
+Unidad Previsional	Unité de prévoyance	وحدة التقاعد الأوروغوايانية	وحدة التقاعد الأوروغوايانية
+Arab Accounting Dinar	Dinar arabe de compte	الدينار العربي الحسابي	الدينار العربي الحسابي
+Silver	Argent	فضة	فضة
+Gold	Or	ذهب	ذهب
+Bond Markets Unit European Composite Unit (EURCO)	Unité européenne composée	الوحدة الأوروبية المركبة	الوحدة الأوروبية المركبة
+Bond Markets Unit European Monetary Unit (E.M.U.-6)	Unité monétaire européenne	الوحدة المالية الأوروبية	الوحدة المالية الأوروبية
+SDR (Special Drawing Right)	Droit de tirage spécial	حقوق السحب الخاصة	حقوق السحب الخاصة
+Palladium	Palladium	بالاديوم	بالاديوم
+Platinum	Platine	البلاتين	البلاتين
+Sucre	Sucre	سوكري	سوكري
+ADB Unit of Account	Unité de compte de la BAD	وحدة حساب بنك التنمية الإفريقي	وحدة حساب بنك التنمية الإفريقي
+Bond Markets Unit European Unit of Account 9 (E.U.A.-9)	Unité de compte européenne 9	وحدة الحساب الأوروبية 9	وحدة الحساب الأوروبية 9
+Bond Markets Unit European Unit of Account 17 (E.U.A.-17)	Unité de compte européenne 17	وحدة الحساب الأوروبية 17	وحدة الحساب الأوروبية 17
+Local backup	Sauvegarde locale	نسخة احتياطية محلية	نسخة فالتليفون
+Local data changed. Reopen the app.	Les données locales ont changé. Rouvrez l’application.	تغيّرت البيانات المحلية. أعد فتح التطبيق.	تبدلات المعلومات فالتليفون. عاود حلّ التطبيق.
+Invalid Drive identifier.	Identifiant Drive non valide.	معرّف Drive غير صالح.	كاين مشكل فالمعرّف ديال Drive.
+Missing file list.	Liste de fichiers indisponible.	قائمة الملفات غير متاحة.	لائحة الملفات ما متوفراش.
+A description exceeds the Excel cell limit of 32,767 characters.	Une description dépasse la limite de 32 767 caractères dans Excel.	يتجاوز أحد الأوصاف حد خلية Excel البالغ 32767 حرفًا.	شي وصف فات 32767 حرف، وهو الحد ديال خانة Excel.

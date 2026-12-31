@@ -1,16 +1,24 @@
-# My Expenses 2.7.0 for Android
+# My Expenses 2.8.0 for Android
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v2.7.0/My-Expenses-2.7.0.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v2.7.0) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Public releases](https://github.com/ELMAHDI-p/my-expenses-android/releases) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.7.0 uses version code 15.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.8.0 uses version code 16.
 
-Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2 or 2.6.3 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2, 2.6.3 or 2.7.0 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
 The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
+
+## Languages
+
+Use **Language** on the welcome screen or tap the moon icon and open **Appearance → Language**. Select English, Français, العربية or Moroccan Darija (الدارجة المغربية). English is the initial language. Your choice is saved on this device across restarts and profile changes.
+
+Arabic and Moroccan Darija use right-to-left layouts. You can enter either Western or Arabic numerals and use a decimal point, comma or Arabic decimal separator. Currency search accepts the localized name, English name or ISO code. A language change leaves your currency, budget, amounts, notes and custom category names intact. Built-in categories have localized display labels. Backups keep their original values.
+
+PDF and Excel reports use the language selected at export time. The spreadsheet translates sheet names, headers, date formats and formula references. The JSON backup stays compatible across languages.
 
 ## App updates
 
@@ -81,11 +89,12 @@ All application code is Rust. The Android SDK provides the Activity, native view
 | src/chart.rs | Trend drawing, touch selection and value labels |
 | src/art.rs, src/motion.rs, src/launch.rs | Vector illustrations, icons and native Android property animations |
 | src/platform.rs | JNI calls into Android and Google Play services |
+| src/i18n.rs, src/strings.tsv | Offline language choices, calendar labels, messages and currency names |
 | src/drive.rs | Private Drive files, owner validation, conflict checks and mock tests |
 | src/reports.rs | Vector A4 dashboard and paginated expense log |
 | src/excel.rs, src/excel/ | Excel formulas, chart data and the original 1.2 XML layout templates |
 
-The interface and PDF reports use static instances of the DM Sans font from the original application. See res/raw/dm_sans_license.txt for the SIL Open Font License.
+The interface and PDF reports use static instances of DM Sans. PDF reports also embed a regular instance of [Noto Sans Arabic](https://github.com/google/fonts/tree/main/ofl/notosansarabic) for Arabic text. Both typefaces are distributed under the SIL Open Font License in res/raw/dm_sans_license.txt and res/raw/noto_arabic_license.txt. Currency translations in src/strings.tsv were prepared using Intl.DisplayNames with Moroccan terms for common currencies.
 
 Tap the PDF or Excel button on Dashboard or History, choose where to save the file and wait for confirmation. Each report uses a snapshot taken when you tap its button. Report creation can run alongside a Drive sync.
 

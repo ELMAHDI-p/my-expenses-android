@@ -124,9 +124,9 @@ impl Plot {
             .enumerate()
             .map(|(i, &v)| {
                 let date = if s.trend == 2 {
-                    shift(s.period, i as i32 - 11).format("%b %Y")
+                    crate::i18n::date(shift(s.period, i as i32 - 11), "%b %Y")
                 } else {
-                    s.period.with_day(i as u32 + 1).unwrap().format("%d %b")
+                    crate::i18n::date(s.period.with_day(i as u32 + 1).unwrap(), "%d %b")
                 };
                 format!("{date}  ·  {}", s.book.money(v))
             })
@@ -165,7 +165,7 @@ impl Plot {
     }
     fn label(&self, idx: usize) -> &str {
         if self.end == 0 {
-            "No expenses yet"
+            crate::i18n::tr("No expenses yet")
         } else {
             &self.labels[idx]
         }
@@ -197,8 +197,15 @@ impl Plot {
                 }
                 for i in 0..vals.len() {
                     if self.mode == 2 {
-                        let name = shift(self.period, i as i32 - 11).format("%b").to_string();
-                        pen.text(x(i) - 21., 348., &name, 25., ui.dim)?;
+                        let name = crate::i18n::date(shift(self.period, i as i32 - 11), "%b");
+                        let sz = if name.chars().count() > 4 { 19. } else { 24. };
+                        pen.text(
+                            x(i) - sz * 0.27 * name.chars().count() as f32,
+                            348.,
+                            &name,
+                            sz,
+                            ui.dim,
+                        )?;
                     } else if i == vals.len() - 1 || (i % 5 == 0 && i + 2 < vals.len()) {
                         let name = (i + 1).to_string();
                         pen.text(x(i) - 7. * name.len() as f32, 348., &name, 27., ui.dim)?;
@@ -421,7 +428,7 @@ impl Ui<'_, '_> {
             self.label(&legend, "– – –", 15, budget_red(self.dark), true, WRAP)?;
             self.label(
                 &legend,
-                &format!("Limit  {}", s.book.money(cents(s.book.budget))),
+                &crate::i18n::phrase("Limit  {}", &[&s.book.money(cents(s.book.budget))]),
                 13,
                 self.dim,
                 true,
@@ -430,14 +437,25 @@ impl Ui<'_, '_> {
         } else {
             self.label(
                 &legend,
-                ["Running total", "Daily spending", "Monthly spending"][s.trend],
+                [
+                    crate::i18n::tr("Running total"),
+                    crate::i18n::tr("Daily spending"),
+                    crate::i18n::tr("Monthly spending"),
+                ][s.trend],
                 13,
                 self.dim,
                 true,
                 FLEX,
             )?;
         }
-        self.label(&legend, "↔  Slide", 13, self.accent, true, WRAP)?;
+        self.label(
+            &legend,
+            crate::i18n::tr("↔  Slide"),
+            13,
+            self.accent,
+            true,
+            WRAP,
+        )?;
         let tip = self.widget("android/widget/TextView")?;
         self.int(&tip, "setId", TOOLTIP)?;
         self.style(&tip, 14, WHITE, true)?;
@@ -458,20 +476,22 @@ impl Ui<'_, '_> {
             &graph,
             "setContentDescription",
             "(Ljava/lang/CharSequence;)V",
-            &[(&self
-                .e
-                .js("Spending trend. Slide to explore or use the arrows below.")?)
+            &[(&self.e.js(crate::i18n::tr(
+                "Spending trend. Slide to explore or use the arrows below.",
+            ))?)
                 .into()],
         )?;
         self.place(p, &graph, FILL, WRAP, 0)?;
         let r = self.row(p)?;
+        // This control follows the chart's chronological x-axis in every locale.
+        self.int(&r, "setLayoutDirection", 0)?;
         let prev = self.btn(&r, "‹", crate::app::Action::Point(-1), 42, false)?;
-        self.desc(&prev, "Previous value")?;
+        self.desc(&prev, crate::i18n::tr("Previous value"))?;
         let caption = self.label(&r, "", 14, self.ink, true, FLEX)?;
         self.int(&caption, "setGravity", 17)?;
         self.int(&caption, "setId", READOUT)?;
         let next = self.btn(&r, "›", crate::app::Action::Point(1), 42, false)?;
-        self.desc(&next, "Next value")
+        self.desc(&next, crate::i18n::tr("Next value"))
     }
     pub fn draw_plot(&self, root: &Obj, s: &App) -> Result {
         let plot = s.plot.as_ref().ok_or("No plot")?;
