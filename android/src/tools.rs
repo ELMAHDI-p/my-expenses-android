@@ -431,6 +431,7 @@ impl App {
                 self.selected = self.book.first();
                 self.undo = None;
                 self.tab = 0;
+                self.go(Panel::Home);
             }
             Op::Share => {
                 let entries = self.filtered()?;
@@ -600,6 +601,7 @@ impl App {
                 &[(&uri).into(), 1.into()],
             )?;
             self.plan.attached = e.text(&uri)?;
+            self.plan.refresh = true;
             return self.draw(e, a, true, false);
         }
         if req == 85 {

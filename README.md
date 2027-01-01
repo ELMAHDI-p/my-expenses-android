@@ -1,18 +1,20 @@
-# My Expenses 3.0.0 for Android
+# My Expenses 3.0.1 for Android
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v3.0.0/My-Expenses-3.0.0.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v3.0.0) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Public releases and APKs](https://github.com/ELMAHDI-p/my-expenses-android/releases) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 3.0.0 uses version code 18.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 3.0.1 uses version code 19.
 
-Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2, 2.6.3, 2.7.0, 2.8.0 or 2.8.1 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2, 2.6.3, 2.7.0, 2.8.0, 2.8.1 or 3.0.0 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
 The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
 
 ## Getting started with Plan
+
+Tap a tool on **Plan** to open a centred window over the blurred screen. Scroll inside the window to reach longer forms. Use the close button, tap outside or press Back to return to the same place. Save your changes before closing. The animations follow Android’s motion settings.
 
 **Before updating, save a JSON backup and update each phone using the same Drive profile.** Earlier versions can discard 3.0 fields if they save or sync changes. The profile keeps the same file location and existing purchases. Purchases without a wallet belong to Cash. Wallet balances include the entire recorded history. Enter a starting balance from before that history, or a wallet may initially show a negative balance.
 
@@ -55,7 +57,7 @@ New records keep the original local time and UTC offset in the optional JSON fie
 
 ## Languages
 
-Use **Language** on the welcome screen or tap the moon icon and open **Appearance → Language**. Select English, Français, العربية or Moroccan Darija (الدارجة المغربية). English is the initial language. Your choice is saved on this device across restarts and profile changes.
+Tap the globe next to the gear in the top bar. The globe shows the current language code. You can also use **Language** on the welcome screen or in **Settings**. Select English, Français, العربية or Moroccan Darija (الدارجة المغربية). English is the initial language. Your choice is saved on this device across restarts and profile changes.
 
 Arabic and Moroccan Darija use right-to-left layouts. You can enter either Western or Arabic numerals and use a decimal point, comma or Arabic decimal separator. Currency search accepts the localized name, English name or ISO code. A language change leaves your currency, budget, amounts, notes and custom category names intact. Built-in categories have localized display labels. Backups keep their original values.
 
@@ -65,7 +67,7 @@ PDF and Excel reports use the language selected at export time. The spreadsheet 
 
 After setup, My Expenses checks the [latest public GitHub release](https://github.com/ELMAHDI-p/my-expenses-android/releases/latest) when you open the app. Choose **Download update** or **Not now**. The GitHub build streams the APK to private cache and shows progress. You can cancel or continue entering expenses. Before offering **Install update**, it verifies the byte count, GitHub SHA-256 digest, package name, version, higher Android version code and signing certificate. Android may ask you to allow installs from this source. You make the final choice in the Android installer. Only the separate release notes link opens GitHub.
 
-To check again, tap the moon icon or the backup status, then **App updates**. Use **Check for updates** to refresh the result, or reopen the download panel after dismissing an alert. Each fresh launch or reopening from the home screen checks for an update, even after an Android notification. Choosing **Not now** dismisses the prompt for that session. Returning from a file picker or permission screen keeps your choice. If the connection fails, you can still track expenses and try again later.
+To check again, tap the gear or the backup status, then **App updates**. Use **Check for updates** to refresh the result, or reopen the download panel after dismissing an alert. Each fresh launch or reopening from the home screen checks for an update, even after an Android notification. Choosing **Not now** dismisses the prompt for that session. Returning from a file picker or permission screen keeps your choice. If the connection fails, you can still track expenses and try again later.
 
 For alerts while the app is closed, open **App updates → Enable notifications** and allow Android notifications. When enabled, Android schedules a daily check with a network connection and keeps the schedule across reboots. Android may delay checks to save battery. Tap the alert or **View update** to open My Expenses, or swipe to dismiss. Manage alerts through **Notification settings**.
 
@@ -107,7 +109,7 @@ The first launch shows a wallet, dropping coins and a sunrise over the Atlas mou
 
 Backup, sync, sign-out, restore and account decisions use the same centred window as the budget, currency, date and history category pickers. Short windows fit their contents. Longer ones scroll inside the window. Closing a picker without applying changes preserves the underlying page. The app redraws the blurred backdrop once when the window opens and reuses it across steps.
 
-Tap the moon icon to open Appearance over the current screen. The app blurs the background in memory. Select System, Light or Dark to apply the theme immediately. Tap the close icon, tap outside the panel or press Back to dismiss it. The app keeps unsaved text and your scroll position.
+Tap the gear to open **Settings** over the current screen. The app blurs the background in memory. Select System, Light or Dark to apply the theme immediately. Tap the close icon, tap outside the panel or press Back to dismiss it. The app keeps unsaved text and your scroll position.
 
 The bottom bar switches between expense entry, the dashboard and history. Selecting a category keeps the keyboard open. The quick amount buttons send a small animated label towards the total. Saving an expense shows its category and amount in a temporary confirmation near the top of the screen. When system animations are off, Android shows a short message instead. The dashboard shows a cumulative curve, daily bars and monthly bars. The dashed red line marks the monthly limit in the cumulative and 12-month charts. Tap or slide horizontally over any trend chart to read a date and amount. The selection stays visible when you lift your finger. The arrows step through the values. Vertical swipes scroll the page. Changing months updates the month, figures, chart and lists in place. History retains the search query and category when changing months and clears the selected day. Sorting and changing colours preserve your scroll position. In History the calendar expands when requested.
 

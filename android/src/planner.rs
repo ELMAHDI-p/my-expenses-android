@@ -1,6 +1,6 @@
 //! Native Plan tab and transaction options.
 use crate::{
-    app::{Action, App},
+    app::{Action, App, Page},
     art,
     finance::*,
     i18n::{date, tr},
@@ -70,6 +70,8 @@ pub enum Op {
 #[derive(Default)]
 pub struct State {
     pub panel: Panel,
+    // Keep the original screen mounted until an edit changes what it shows.
+    pub refresh: bool,
     pub wallet: usize,
     pub meta: crate::finance::Details,
     pub fields: [String; 8],
@@ -94,7 +96,7 @@ const RULES: [Repeat; 6] = [
     Repeat::Instalment,
 ];
 const DEBTS: [Kind; 4] = [Kind::Borrow, Kind::Lend, Kind::Repay, Kind::Collect];
-fn title(p: Panel) -> &'static str {
+pub(crate) fn title(p: Panel) -> &'static str {
     tr(match p {
         Home => "Plan",
         Wallets => "Wallets",
@@ -164,7 +166,10 @@ impl State {
 }
 impl App {
     pub fn go(&mut self, p: Panel) {
-        self.tab = 3;
+        if p == Home || self.page != Page::Planner {
+            self.plan.refresh = false;
+        }
+        self.page = if p == Home { Page::Main } else { Page::Planner };
         self.plan.panel = p;
         if p != Import {
             self.plan.pending.clear()
@@ -219,6 +224,7 @@ impl App {
             Op::PickWallet(i) => {
                 st.wallet = i;
                 self.tab = 0;
+                self.go(Home);
                 return Ok(());
             }
             Op::Switch(i, j) => {
@@ -260,6 +266,7 @@ impl App {
                 st.meta.tags = vals[1].trim().into();
                 st.wallet = w;
                 self.tab = 0;
+                self.go(Home);
                 return Ok(());
             }
             Op::Save if screen == Smart => {
@@ -270,6 +277,7 @@ impl App {
                 self.note = note;
                 self.day = when;
                 self.tab = 0;
+                self.go(Home);
                 return Ok(());
             }
             Op::Exclude(index) => {
@@ -631,32 +639,31 @@ impl Ui<'_, '_> {
         let m = month(s.today);
         let spent = total(b.in_month(m));
         let income = l.income(m);
-        let section = st.panel;
+        // Configuration changes render the home tab underneath an open panel.
+        let section = if s.page == Page::Planner {
+            st.panel
+        } else {
+            Home
+        };
         let mode = st.choice[0];
         let balances = b.balances();
         let balance: Money = balances.iter().sum();
         let blue = self.accent;
         let green = if self.dark { 0x65dfc4 } else { 0x027668 };
-        self.space(p, 8)?;
-        if section != Home {
-            let r = self.row(p)?;
-            self.button(
-                &r,
-                &format!("‹  {}", tr("Back")),
-                Action::Back,
-                WRAP,
-                self.bg,
-                blue,
-                14,
-            )?;
-            self.label(&r, title(section), 18, self.ink, true, FLEX)?;
-        }
-        let c = self.card(p, if section == Home { HERO } else { self.card })?;
+        let c = if section == Home {
+            self.card(p, HERO)?
+        } else {
+            self.col(p, FILL)?
+        };
         let field = |k, t, n| self.form(&c, st, k, t, n);
         let ok = |t| self.plan_btn(&c, t, Op::Save, FILL, true);
         let menu = |p: &Obj, label: &str, op: Op| self.plan_btn(p, label, op, FILL, false);
         match section {
             Home => {
+                let entering = self.motion.entry();
+                if entering {
+                    self.reveal(&c, 0)?;
+                }
                 self.label(&c, tr("Wallet balance"), 14, 0xe3dfff, false, FILL)?;
                 self.label(&c, &b.money(balance), 29, WHITE, true, FILL)?;
                 let r = self.row(&c)?;
@@ -682,6 +689,9 @@ impl Ui<'_, '_> {
                     )?;
                 }
                 let card = self.card(p, self.card)?;
+                if entering {
+                    self.reveal(&card, 35)?;
+                }
                 let headroom = b.budget_for(m) - spent;
                 let due = b.due_total(m);
                 self.line(
@@ -711,6 +721,7 @@ impl Ui<'_, '_> {
                 {
                     self.line(&card, &r.name, &date(r.next, "%d %b"), self.red)?;
                 }
+                let mut delay = 65;
                 for (group, links) in [
                     (
                         "Money",
@@ -736,7 +747,7 @@ impl Ui<'_, '_> {
                             (Smart, art::ADD),
                             (Trash, art::BIN),
                             (Versions, art::CLOCK),
-                            (Settings, art::THEME),
+                            (Settings, art::SETTINGS),
                         ],
                     ),
                 ] {
@@ -744,6 +755,11 @@ impl Ui<'_, '_> {
                     self.title(&card, tr(group))?;
                     for pair in links.chunks(2) {
                         let r = self.row(&card)?;
+                        if entering {
+                            self.tween(&r, "alpha", &[0., 1.], delay, 220)?;
+                            self.rise(&r, 10, delay, 270)?;
+                            delay += 25;
+                        }
                         for &(page, path) in pair {
                             let btn = self.button(
                                 &r,

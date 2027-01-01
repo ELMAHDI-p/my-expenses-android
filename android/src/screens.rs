@@ -31,7 +31,8 @@ impl<'e, 'l> Ui<'e, 'l> {
         }
         let head = self.col(p, FILL)?;
         self.int(&head, "setBackgroundColor", argb(self.card))?;
-        self.pad(&head, 10, 4)?;
+        let compact = self.width < 350;
+        self.pad(&head, if compact { 6 } else { 10 }, 4)?;
         let r = self.row(&head)?;
         self.e
             .v(&r, "setBaselineAligned", "(Z)V", &[false.into()])?;
@@ -49,7 +50,7 @@ impl<'e, 'l> Ui<'e, 'l> {
             self.label(&r, title, 19, self.ink, true, FLEX)?;
             return Ok(());
         }
-        if self.width >= 350 {
+        if self.width >= 380 {
             let icon = self.widget("android/widget/ImageView")?;
             let app = self.e.obj(
                 self.a,
@@ -62,28 +63,42 @@ impl<'e, 'l> Ui<'e, 'l> {
                 "setImageResource",
                 self.e.field(&app, "icon", "I")?.i()?,
             )?;
-            self.place(&r, &icon, 32, 32, 2)?;
+            let side = if self.width < 410 { 28 } else { 32 };
+            self.place(&r, &icon, side, side, 2)?;
         }
-        self.label(
+        // Reserve room for the widest translated sync status in each layout.
+        let (brand_size, status_size, status_pad, status_width) = match self.width {
+            ..=349 => (14, 11, 4, 90),
+            350..=379 => (17, 12, 6, 100),
+            380..=389 => (15, 12, 6, 110),
+            390..=409 => (17, 12, 6, 110),
+            410..=415 => (17, 13, 8, 122),
+            _ => (19, 13, 8, 122),
+        };
+        self.label(&r, "My Expenses", brand_size, self.ink, true, FLEX)?;
+
+        // Keep language selection visible even when the current language is unfamiliar.
+        let language = self.button(
             &r,
-            "My Expenses",
-            if self.width < 350 {
-                15
-            } else if self.width < 365 {
-                17
-            } else {
-                20
-            },
-            self.ink,
-            true,
-            FLEX,
+            ["EN", "FR", "ع", "MA"][crate::i18n::index()],
+            Open(Language),
+            WRAP,
+            self.soft,
+            self.accent,
+            13,
         )?;
-        let mode = self.button(&r, "", Open(Appearance), 44, self.soft, self.accent, 14)?;
-        self.pad(&mode, 0, 11)?;
-        self.int(&mode, "setHeight", self.px(44))?;
-        self.icon(&mode, art::THEME, self.accent, 22, true)?;
-        self.int(&mode, "setCompoundDrawablePadding", 0)?;
-        self.desc(&mode, crate::i18n::tr("Appearance"))?;
+        self.pad(&language, if compact { 5 } else { 8 }, 8)?;
+        self.int(&language, "setMinHeight", self.px(44))?;
+        self.icon(&language, art::GLOBE, self.accent, 19, false)?;
+        self.int(&language, "setCompoundDrawablePadding", self.px(4))?;
+        self.desc(&language, crate::i18n::tr("Language"))?;
+
+        let settings = self.button(&r, "", Open(Appearance), 44, self.soft, self.accent, 14)?;
+        self.pad(&settings, 0, 10)?;
+        self.int(&settings, "setHeight", self.px(44))?;
+        self.icon(&settings, art::SETTINGS, self.accent, 24, true)?;
+        self.int(&settings, "setCompoundDrawablePadding", 0)?;
+        self.desc(&settings, crate::i18n::tr("Settings"))?;
         let badge = self.button(
             &r,
             crate::i18n::tr(&s.label),
@@ -91,14 +106,14 @@ impl<'e, 'l> Ui<'e, 'l> {
             WRAP,
             self.soft,
             self.accent,
-            13,
+            status_size,
         )?;
         self.int(&badge, "setMinHeight", self.px(44))?;
-        if self.width < 350 {
-            self.pad(&badge, 6, 9)?;
-        }
-        if self.width >= 350 {
+        self.pad(&badge, status_pad, 7)?;
+        self.int(&badge, "setMaxWidth", self.px(status_width))?;
+        if self.width >= 380 {
             self.icon(&badge, art::CLOUD, self.accent, 18, false)?;
+            self.int(&badge, "setCompoundDrawablePadding", self.px(5))?;
         }
         self.int(&badge, "setId", STATUS)?;
         if s.undo.is_some() {
@@ -118,7 +133,7 @@ impl<'e, 'l> Ui<'e, 'l> {
         }
         let bar = self.row(p)?;
         self.int(&bar, "setBackgroundColor", argb(self.card))?;
-        self.pad(&bar, 7, 4)?;
+        self.pad(&bar, if self.width < 350 { 3 } else { 7 }, 4)?;
         self.e
             .v(&bar, "setElevation", "(F)V", &[(self.px(5) as f32).into()])?;
         for (i, (name, path)) in [
@@ -139,8 +154,11 @@ impl<'e, 'l> Ui<'e, 'l> {
                 FLEX,
                 if on { self.soft } else { self.card },
                 fg,
-                12,
+                if self.width < 350 { 11 } else { 12 },
             )?;
+            if self.width < 350 {
+                self.pad(&tab, 1, 7)?;
+            }
             self.icon(&tab, path, fg, 22, true)?;
             self.e.v(&tab, "setSelected", "(Z)V", &[on.into()])?;
             if on && matches!(self.motion, Motion::Tab(_)) {
@@ -207,10 +225,12 @@ impl<'e, 'l> Ui<'e, 'l> {
     }
     pub fn body(&self, p: &Obj, s: &App) -> Result {
         match s.page {
+            Planner => self.planner(p, s)?,
             Language => self.language_picker(p)?,
             Appearance => {
                 self.language_button(p)?;
-                self.space(p, 5)?;
+                self.space(p, 12)?;
+                self.label(p, crate::i18n::tr("Colour theme"), 14, self.dim, true, FILL)?;
                 self.appearance(p, &s.theme)?;
                 self.space(p, 10)?;
                 self.file_action(

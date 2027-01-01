@@ -81,13 +81,7 @@ impl Ui<'_, '_> {
             self.accent,
             15,
         )?;
-        self.icon(
-            &b,
-            "M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2M2 12H22M12 2Q4 12 12 22Q20 12 12 2",
-            self.accent,
-            20,
-            false,
-        )?;
+        self.icon(&b, art::GLOBE, self.accent, 20, false)?;
         self.desc(&b, title)
     }
     pub(crate) fn language_picker(&self, p: &Obj) -> Result {

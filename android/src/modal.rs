@@ -95,7 +95,8 @@ impl Page {
         use Page::*;
         match self {
             Welcome | Main => "My Expenses",
-            Appearance => "Appearance",
+            Appearance => "Settings",
+            Planner => "Plan",
             Language => "Choose a language",
             Owner => "Owner dashboard",
             Sharing => "Activity sharing",
@@ -319,20 +320,18 @@ impl Ui<'_, '_> {
         } else {
             0
         };
-        let title = if s.page == Page::Updates && s.updates.automatic {
+        let title = if s.page == Page::Planner {
+            crate::planner::title(s.plan.panel)
+        } else if s.page == Page::Updates && s.updates.automatic {
             crate::i18n::tr("Update available")
         } else {
             crate::i18n::tr(s.page.title())
         };
         let nested = matches!(
             s.page,
-            Page::Language
-                | Page::Currency
-                | Page::Restore
-                | Page::Copy
-                | Page::SignOut
-                | Page::Conflict
-        );
+            Page::Currency | Page::Restore | Page::Copy | Page::SignOut | Page::Conflict
+        ) || (s.page == Page::Language && s.language_from != Page::Main)
+            || (s.page == Page::Planner && s.plan.panel == crate::planner::Panel::Import);
         if first {
             self.int(&cover, "setGravity", 17)?;
             self.listener(&cover, OVERLAY)?;
@@ -446,7 +445,9 @@ impl Ui<'_, '_> {
         let gutter = if self.width < 350 { 14 } else { 22 };
         // Give tall lists room above and below the window, including the
         // gesture area on edge-to-edge devices. The panel itself scrolls.
-        let gap = if matches!(s.page, Page::Currency | Page::Filter) {
+        let gap = if s.page == Page::Planner {
+            (self.height / 12).clamp(22, 64)
+        } else if matches!(s.page, Page::Currency | Page::Filter) {
             (self.height / 10).clamp(32, 96)
         } else {
             (self.height / 16).clamp(26, 48)
@@ -454,7 +455,8 @@ impl Ui<'_, '_> {
         if !first && self.motion.entry() {
             self.resize_dialog(&cover)?;
         }
-        self.pad(&cover, ((self.width - 372) / 2).max(gutter), gap)?;
+        let max_width = if s.page == Page::Planner { 440 } else { 372 };
+        self.pad(&cover, ((self.width - max_width) / 2).max(gutter), gap)?;
         if !previous.is_null() {
             dismiss(e, &previous)?;
         }
@@ -470,7 +472,11 @@ impl Ui<'_, '_> {
             self.tween(&cover, "alpha", &[0., 1.], 0, 180)?;
             self.rise(&panel, 12, 0, 255)?;
             for key in ["scaleX", "scaleY"] {
-                self.tween(&panel, key, &[0.94, 1.], 0, 245)?;
+                if s.page == Page::Planner {
+                    self.tween(&panel, key, &[0.94, 1.008, 1.], 0, 310)?;
+                } else {
+                    self.tween(&panel, key, &[0.94, 1.], 0, 245)?;
+                }
             }
         } else if self.motion.entry() {
             self.tween(&content, "alpha", &[0.18, 1.], 0, 180)?;

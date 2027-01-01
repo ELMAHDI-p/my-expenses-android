@@ -23,6 +23,7 @@ pub enum Page {
     Welcome,
     Main,
     Appearance,
+    Planner,
     Language,
     Updates,
     Owner,
@@ -130,7 +131,7 @@ pub struct App {
     raw: String,
     pub book: Book,
     pub theme: String,
-    language_from: Page,
+    pub(crate) language_from: Page,
     pub updates: crate::updates::State,
     pub audience: crate::audience::State,
     pub page: Page,
@@ -362,7 +363,7 @@ impl App {
                 self.amount = input(e, a, AMOUNT)?;
                 self.note = input(e, a, NOTE)?
             }
-            Page::Main if self.tab == 3 => self.plan.capture(e, a)?,
+            Page::Planner => self.plan.capture(e, a)?,
             Page::Main if self.tab == 2 => self.query = input(e, a, QUERY)?,
             Page::Currency => self.unit_query = input(e, a, QUERY)?,
             Page::Categories => self.draft.name = input(e, a, NEW_NAME)?,
@@ -474,6 +475,9 @@ impl App {
         crate::tools::snapshot(&profile(&self.dir, &self.id), &self.raw);
         self.book = b;
         self.raw = text;
+        if self.page == Page::Planner {
+            self.plan.refresh = true;
+        }
         crate::device::refresh(e, a, self);
         if !self.id.is_empty() {
             self.status(e, a, "Pending", "Saved on this phone. Waiting for Drive.")?;
@@ -566,21 +570,24 @@ impl App {
                 {
                     return e.toast(a, "Please wait for the current task.");
                 }
-                keep = !matches!(op, crate::planner::Op::Go(_));
+                use crate::planner::Op;
+                keep = !matches!(op, Op::Go(_) | Op::ConfirmImport);
+                let affects_background = matches!(op, Op::Dynamic | Op::Private | Op::Shift(_));
                 self.plan_action(e, a, op)?;
+                if old.0 == Page::Planner {
+                    self.plan.refresh |= affects_background;
+                    apply = self.page == Page::Main;
+                }
             }
             Back => match self.page {
-                Page::Main if self.tab == 3 && self.plan.panel != crate::planner::Panel::Home => {
+                Page::Planner => {
                     use crate::planner::Panel::*;
-                    if matches!(self.plan.panel, Details | Smart) {
-                        self.tab = 0
-                    } else {
-                        self.go(if self.plan.panel == Import {
-                            Reports
-                        } else {
-                            Home
-                        });
+                    if self.plan.panel == Import {
+                        self.go(Reports);
                         keep = false;
+                    } else {
+                        apply = self.plan.refresh;
+                        self.go(Home);
                     }
                 }
                 Page::Main if self.tab == 0 => return e.v(a, "finish", "()V", &[]),
@@ -1067,7 +1074,7 @@ impl App {
             self.dialog_actions.clear();
             self.dialog_fixed = 0;
             if apply {
-                self.present(e, a, true, Motion::Still)?;
+                self.present(e, a, old.1 == self.tab, Motion::Still)?;
             }
             if !cover.is_null() {
                 let ui = Ui::new(e, a, &self.theme)?;
@@ -1079,7 +1086,7 @@ impl App {
             }
             return Ok(());
         }
-        let changed = old != (self.page, self.tab);
+        let changed = old != (self.page, self.tab) || (self.page == Page::Planner && !keep);
         if changed && !self.page.is_dialog() && matches!(old.0, Page::Main | Page::Categories) {
             let scroll = find(e, a, SCROLL)?;
             if !scroll.is_null() {
@@ -1128,7 +1135,7 @@ impl App {
         }
     }
     fn notification<'l>(&mut self, e: &Env<'l>, a: &Obj<'l>, i: &Obj) -> Result {
-        if !i.is_null() && self.page == Page::Main {
+        if !i.is_null() && matches!(self.page, Page::Main | Page::Planner) {
             let action = e.obj(i, "getAction", "()Ljava/lang/String;", &[])?;
             let name = if action.is_null() {
                 String::new()
@@ -1142,6 +1149,7 @@ impl App {
                 self.capture(e, a)?;
                 match name.as_str() {
                     "app.myexpenses.ADD" => {
+                        self.go(crate::planner::Panel::Home);
                         self.tab = 0;
                         self.day = today(e)?;
                     }
@@ -1173,7 +1181,7 @@ impl App {
                     return self.scan(e, a, &u);
                 }
             }
-            if name == "app.myexpenses.UPDATES" {
+            if name == "app.myexpenses.UPDATES" && self.page == Page::Main {
                 self.updates.automatic = false;
                 self.updates.start(e, a, true)?;
                 self.capture(e, a)?;
@@ -1673,9 +1681,6 @@ impl App {
                 if !self.amount.is_empty()
                     || !self.note.is_empty()
                     || !self.plan.attached.is_empty()
-                    || (self.tab == 3
-                        && self.page == Page::Main
-                        && self.plan.panel != crate::planner::Panel::Home)
                     || !matches!(self.page, Page::Main | Page::Backup)
                 {
                     return Err(
@@ -1733,14 +1738,12 @@ impl App {
                     self.capture(e, a)?;
                     self.go(crate::planner::Panel::Import);
                     self.plan.pending = rows;
-                    self.page = Page::Main;
                     self.draw(e, a, false, true)?;
                 }
                 Done::Scan(text) => {
                     self.capture(e, a)?;
                     self.go(crate::planner::Panel::Smart);
                     self.plan.fields[0] = crate::tools::receipt_text(&text);
-                    self.page = Page::Main;
                     self.draw(e, a, false, true)?;
                 }
                 Done::Saved => e.toast(a, "File saved")?,
