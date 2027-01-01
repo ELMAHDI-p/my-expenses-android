@@ -87,7 +87,7 @@ impl Page {
     }
     pub fn underlay(self) -> Self {
         match self {
-            Self::Color | Self::Symbols => Self::Categories,
+            Self::Categories | Self::Color | Self::Symbols => Self::Categories,
             _ => Self::Main,
         }
     }
@@ -97,6 +97,7 @@ impl Page {
             Welcome | Main => "My Expenses",
             Appearance => "Settings",
             Planner => "Plan",
+            Guide => "Help guide",
             Language => "Choose a language",
             Owner => "Owner dashboard",
             Sharing => "Activity sharing",
@@ -320,7 +321,9 @@ impl Ui<'_, '_> {
         } else {
             0
         };
-        let title = if s.page == Page::Planner {
+        let title = if s.page == Page::Guide {
+            crate::i18n::tr(s.guide.article.map_or("Help guide", |topic| topic.title))
+        } else if s.page == Page::Planner {
             crate::planner::title(s.plan.panel)
         } else if s.page == Page::Updates && s.updates.automatic {
             crate::i18n::tr("Update available")
@@ -331,7 +334,8 @@ impl Ui<'_, '_> {
             s.page,
             Page::Currency | Page::Restore | Page::Copy | Page::SignOut | Page::Conflict
         ) || (s.page == Page::Language && s.language_from != Page::Main)
-            || (s.page == Page::Planner && s.plan.panel == crate::planner::Panel::Import);
+            || (s.page == Page::Planner && s.plan.panel == crate::planner::Panel::Import)
+            || (s.page == Page::Guide && (s.guide.index_y.is_some() || s.guide.origin.is_dialog()));
         if first {
             self.int(&cover, "setGravity", 17)?;
             self.listener(&cover, OVERLAY)?;
@@ -425,7 +429,11 @@ impl Ui<'_, '_> {
             )?;
             if nested {
                 self.pad(&label, 9, 3)?;
-            } else {
+            }
+            if let Some(topic) = crate::guide::context(s) {
+                self.help_button(&header, topic, false)?;
+            }
+            if !nested {
                 self.place(&header, &x, 44, 44, 0)?;
             }
             self.space(&content, 6)?;

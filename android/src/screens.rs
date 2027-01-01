@@ -48,6 +48,9 @@ impl<'e, 'l> Ui<'e, 'l> {
             )?;
             let title = crate::i18n::tr(s.page.title());
             self.label(&r, title, 19, self.ink, true, FLEX)?;
+            if s.page == Categories {
+                self.help_button(&r, &crate::guide_topics::CATEGORIES, false)?;
+            }
             return Ok(());
         }
         if self.width >= 380 {
@@ -209,7 +212,7 @@ impl<'e, 'l> Ui<'e, 'l> {
             &[(&self.e.js(modal::PRIMARY)?).into()],
         )
     }
-    fn file_action(&self, p: &Obj, name: &str, path: &str, action: Action) -> Result {
+    pub(crate) fn file_action(&self, p: &Obj, name: &str, path: &str, action: Action) -> Result {
         let item = self.row(p)?;
         self.shape(&item, self.bg, 15, Some(self.line))?;
         self.pad(&item, 11, 10)?;
@@ -225,6 +228,7 @@ impl<'e, 'l> Ui<'e, 'l> {
     }
     pub fn body(&self, p: &Obj, s: &App) -> Result {
         match s.page {
+            Guide => self.help_guide(p, s)?,
             Planner => self.planner(p, s)?,
             Language => self.language_picker(p)?,
             Appearance => {
@@ -232,6 +236,8 @@ impl<'e, 'l> Ui<'e, 'l> {
                 self.space(p, 12)?;
                 self.label(p, crate::i18n::tr("Colour theme"), 14, self.dim, true, FILL)?;
                 self.appearance(p, &s.theme)?;
+                self.space(p, 8)?;
+                self.guide_link(p)?;
                 self.space(p, 10)?;
                 self.file_action(
                     p,
@@ -269,6 +275,8 @@ impl<'e, 'l> Ui<'e, 'l> {
                 self.drive_button(p, s)?;
                 self.space(p, 4)?;
                 self.btn(p, crate::i18n::tr("Skip for now"), Skip, FILL, false)?;
+                self.space(p, 6)?;
+                self.guide_link(p)?;
                 self.button(
                     p,
                     crate::i18n::tr("Privacy policy"),
@@ -911,6 +919,8 @@ impl<'e, 'l> Ui<'e, 'l> {
             self.icon(&edit, art::PEN, WHITE, 16, true)?;
             self.desc(&edit, crate::i18n::tr("Edit budget"))?;
             self.int(&edit, "setMinHeight", self.px(32))?;
+            self.col(&r, FLEX)?;
+            self.help_button(&r, &crate::guide_topics::EXPENSE, true)?;
             let amount = self.label(
                 &c,
                 &s.book.money(left.abs()),
@@ -1240,14 +1250,16 @@ impl<'e, 'l> Ui<'e, 'l> {
             let panel = self.linear(true)?;
             self.layer(&frame, &panel, WRAP)?;
             self.pad(&panel, 15, 16)?;
+            let heading = self.row(&panel)?;
             self.label(
-                &panel,
+                &heading,
                 crate::i18n::tr("Monthly total"),
                 15,
                 0xeeeaff,
                 true,
-                FILL,
+                FLEX,
             )?;
+            self.help_button(&heading, &crate::guide_topics::HISTORY, true)?;
             let value = self.label(&panel, "", 30, WHITE, true, FILL)?;
             self.int(&value, "setId", HISTORY_TOTAL)?;
             self.space(&panel, 8)?;
@@ -1494,7 +1506,16 @@ impl<'e, 'l> Ui<'e, 'l> {
         self.region(&c, METER)?;
         self.e.frame(|| {
             let c = self.card(p, self.card)?;
-            self.title(&c, crate::i18n::tr("Spending trend"))?;
+            let heading = self.row(&c)?;
+            self.label(
+                &heading,
+                crate::i18n::tr("Spending trend"),
+                18,
+                self.ink,
+                true,
+                FLEX,
+            )?;
+            self.help_button(&heading, &crate::guide_topics::DASHBOARD, false)?;
             let r = self.row(&c)?;
             for (i, name) in [
                 crate::i18n::tr("Cumulative"),

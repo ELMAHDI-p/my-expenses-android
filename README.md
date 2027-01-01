@@ -1,16 +1,22 @@
-# My Expenses 3.0.1 for Android
+# My Expenses 3.0.2 for Android
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v3.0.1/My-Expenses-3.0.1.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v3.0.1) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Public releases and APKs](https://github.com/ELMAHDI-p/my-expenses-android/releases) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 3.0.1 uses version code 19.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 3.0.2 uses version code 20.
 
-Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2, 2.6.3, 2.7.0, 2.8.0, 2.8.1 or 3.0.0 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2, 2.6.3, 2.7.0, 2.8.0, 2.8.1, 3.0.0 or 3.0.1 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
 The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
+
+## In-app help
+
+Tap **?** for instructions about the screen or tool you are using. To browse the full guide, tap **All topics**, open **Settings → Help guide** or choose **Help guide** on the welcome screen. Type a word such as “receipt” or “wallet” and tap **Search**. Select **Clear** to show every topic again. Press Back to return to the results or the form you were filling in.
+
+The guide works offline in English, French, Arabic and Moroccan Darija. Search matches the current language and English. Owner dashboard instructions only appear for the configured owner.
 
 ## Getting started with Plan
 
@@ -105,13 +111,13 @@ On the first launch, select Continue with Google or Skip for now. The welcome wi
 
 ## Design and motion
 
-The first launch shows a wallet, dropping coins and a sunrise over the Atlas mountains. On later launches a coin drops into a wallet above the city. The opening animation lasts about 1.9 seconds at normal speed. Tap anywhere to skip. The scene also plays when you reopen a main screen after leaving for the home screen. Dark mode replaces the sun with a crescent. Android controls the duration and can disable motion. The old per-app switch no longer applies.
+The first launch shows a wallet, dropping coins and a sunrise over the Atlas mountains. On a fresh launch a coin drops into a wallet above the city. Tap anywhere to skip it. Returning from the home screen or another app takes you directly back to your screen, even if you left during the intro. Android task restoration also skips the intro. App lock still requires authentication when enabled. Dark mode replaces the sun with a crescent. Android controls the duration and can disable motion. The old per-app switch no longer applies.
 
 Backup, sync, sign-out, restore and account decisions use the same centred window as the budget, currency, date and history category pickers. Short windows fit their contents. Longer ones scroll inside the window. Closing a picker without applying changes preserves the underlying page. The app redraws the blurred backdrop once when the window opens and reuses it across steps.
 
 Tap the gear to open **Settings** over the current screen. The app blurs the background in memory. Select System, Light or Dark to apply the theme immediately. Tap the close icon, tap outside the panel or press Back to dismiss it. The app keeps unsaved text and your scroll position.
 
-The bottom bar switches between expense entry, the dashboard and history. Selecting a category keeps the keyboard open. The quick amount buttons send a small animated label towards the total. Saving an expense shows its category and amount in a temporary confirmation near the top of the screen. When system animations are off, Android shows a short message instead. The dashboard shows a cumulative curve, daily bars and monthly bars. The dashed red line marks the monthly limit in the cumulative and 12-month charts. Tap or slide horizontally over any trend chart to read a date and amount. The selection stays visible when you lift your finger. The arrows step through the values. Vertical swipes scroll the page. Changing months updates the month, figures, chart and lists in place. History retains the search query and category when changing months and clears the selected day. Sorting and changing colours preserve your scroll position. In History the calendar expands when requested.
+The bottom bar switches between expense entry, the dashboard, history and Plan. Selecting a category keeps the keyboard open. The quick amount buttons send a small animated label towards the total. Saving an expense shows its category and amount in a temporary confirmation near the top of the screen. When system animations are off, Android shows a short message instead. The dashboard shows a cumulative curve, daily bars and monthly bars. The dashed red line marks the monthly limit in the cumulative and 12-month charts. Tap or slide horizontally over any trend chart to read a date and amount. The selection stays visible when you lift your finger. The arrows step through the values. Vertical swipes scroll the page. Changing months updates the month, figures, chart and lists in place. History retains the search query and category when changing months and clears the selected day. Sorting and changing colours preserve your scroll position. In History the calendar expands when requested.
 
 ## Implementation
 
@@ -129,6 +135,7 @@ All application code is Rust. The Android SDK provides the Activity, native view
 | src/symbols.rs | Category symbol library, automatic icons and multi-selection picker |
 | src/model.rs | Data model, money, dates, statistics, validation and atomic storage |
 | src/screens.rs, src/view.rs, src/paint.rs | Android screens, accessibility, themes and drawing |
+| src/guide.rs, src/guide_topics.rs | Searchable help, screen-specific instructions and translated steps |
 | src/modal.rs, src/appearance.rs | Shared windows, blur, sync feedback and theme choices |
 | src/feedback.rs | Expense and report confirmations, quick amounts and export controls |
 | src/chart.rs | Trend drawing, touch selection and value labels |

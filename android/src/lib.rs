@@ -11,6 +11,8 @@ mod drive;
 mod excel;
 mod feedback;
 mod finance;
+mod guide;
+mod guide_topics;
 mod i18n;
 mod launch;
 mod modal;

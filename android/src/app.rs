@@ -23,6 +23,7 @@ pub enum Page {
     Welcome,
     Main,
     Appearance,
+    Guide,
     Planner,
     Language,
     Updates,
@@ -44,6 +45,9 @@ pub enum Page {
 #[derive(Clone, Debug)]
 pub enum Action {
     Plan(crate::planner::Op),
+    Help(Option<&'static crate::guide::Article>),
+    FindHelp,
+    ClearHelp,
     Theme(&'static str),
     Language(&'static str),
     Tab(usize),
@@ -122,6 +126,7 @@ pub(crate) enum Done {
 }
 pub struct App {
     pub plan: crate::planner::State,
+    pub guide: crate::guide::Guide,
     locked: bool,
     prompting: bool,
     auth_cb: Option<GlobalRef>,
@@ -263,6 +268,7 @@ impl App {
         )?)?;
         Ok(Self {
             plan: crate::device::state(e, a)?,
+            guide: crate::guide::Guide::new(Page::Main, 0),
             locked: false,
             prompting: false,
             auth_cb: None,
@@ -364,6 +370,9 @@ impl App {
                 self.note = input(e, a, NOTE)?
             }
             Page::Planner => self.plan.capture(e, a)?,
+            Page::Guide if self.guide.article.is_none() => {
+                self.guide.query = input(e, a, crate::guide::SEARCH_FIELD)?;
+            }
             Page::Main if self.tab == 2 => self.query = input(e, a, QUERY)?,
             Page::Currency => self.unit_query = input(e, a, QUERY)?,
             Page::Categories => self.draft.name = input(e, a, NEW_NAME)?,
@@ -555,9 +564,35 @@ impl App {
             _ => Motion::Still,
         };
         let old = (self.page, self.tab);
+        let underlay = self.underlay();
+        let mut restore_y = 0;
         let mut keep = true;
         let mut apply = matches!(act, Pick(_) | Budget | Restore | Filter(_) | Skip);
         match act {
+            Help(article) => {
+                let panel = find(e, a, modal::PANEL)?;
+                let y = if self.page.is_dialog() && !panel.is_null() {
+                    e.call(&panel, "getScrollY", "()I", &[])?.i()?
+                } else {
+                    0
+                };
+                if self.page != Page::Guide {
+                    self.guide = crate::guide::Guide::new(self.page, y);
+                } else if article.is_some() {
+                    self.guide.index_y = Some(y);
+                } else {
+                    restore_y = self.guide.index_y.take().unwrap_or_default();
+                }
+                self.guide.article = article;
+                self.page = Page::Guide;
+                keep = false;
+            }
+            FindHelp | ClearHelp => {
+                if matches!(act, ClearHelp) {
+                    self.guide.query.clear();
+                }
+                keep = false;
+            }
             Plan(op) => {
                 if self.pending.is_some()
                     && matches!(
@@ -580,6 +615,17 @@ impl App {
                 }
             }
             Back => match self.page {
+                Page::Guide => {
+                    if let Some(y) = self.guide.index_y.take() {
+                        self.guide.article = None;
+                        restore_y = y;
+                    } else {
+                        self.page = self.guide.origin;
+                        restore_y = self.guide.parent_y;
+                        self.guide = crate::guide::Guide::new(Page::Main, 0);
+                    }
+                    keep = false;
+                }
                 Page::Planner => {
                     use crate::planner::Panel::*;
                     if self.plan.panel == Import {
@@ -1069,7 +1115,7 @@ impl App {
         }
         // Closing a picker leaves the old view tree, its actions and live
         // inputs intact. Rebuild under the outgoing layer only after an edit.
-        if old.0.is_dialog() && self.page == old.0.underlay() {
+        if old.0.is_dialog() && self.page == underlay {
             let cover = find(e, a, modal::OVERLAY)?;
             self.dialog_actions.clear();
             self.dialog_fixed = 0;
@@ -1086,7 +1132,8 @@ impl App {
             }
             return Ok(());
         }
-        let changed = old != (self.page, self.tab) || (self.page == Page::Planner && !keep);
+        let changed = old != (self.page, self.tab)
+            || (matches!(self.page, Page::Planner | Page::Guide) && !keep);
         if changed && !self.page.is_dialog() && matches!(old.0, Page::Main | Page::Categories) {
             let scroll = find(e, a, SCROLL)?;
             if !scroll.is_null() {
@@ -1099,7 +1146,11 @@ impl App {
         } else {
             motion
         };
-        self.present(e, a, keep && !changed, effect)
+        self.present(e, a, keep && !changed, effect)?;
+        if restore_y > 0 && self.page.is_dialog() {
+            Ui::new(e, a, &self.theme)?.restore_scroll(&find(e, a, modal::PANEL)?, restore_y)?;
+        }
+        Ok(())
     }
 
     fn report_finished<'l>(&mut self, e: &Env<'l>, a: &Obj<'l>) -> Result {
@@ -1125,7 +1176,10 @@ impl App {
         Ui::new(e, a, &self.theme)?.notice(&title, &name, None, false)
     }
     fn start_updates(&mut self, e: &Env, a: &Obj) {
-        if self.page != Page::Welcome && !crate::updates::store_build() {
+        if self.page != Page::Welcome
+            && !(self.page == Page::Guide && self.guide.origin == Page::Welcome)
+            && !crate::updates::store_build()
+        {
             if e.frame(|| crate::alerts::schedule(e, a)).is_err() {
                 e.clear();
             }
@@ -1774,7 +1828,7 @@ impl App {
 
 thread_local! {static APP:RefCell<Option<App>>=const{RefCell::new(None)};}
 enum Event<'l> {
-    Create,
+    Create { restored: bool },
     Resume,
     Leave,
     Stop,
@@ -1800,7 +1854,7 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
             let Ok(mut slot) = cell.try_borrow_mut() else {
                 return Ok(());
             };
-            if matches!(event, Event::Create) {
+            if let Event::Create { restored } = event {
                 let mut app = App::new(&e, &a)?;
                 app.locked = app.plan.pin;
                 if app.locked {
@@ -1811,7 +1865,7 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                     &e,
                     &a,
                     false,
-                    if app.locked {
+                    if app.locked || restored {
                         Motion::Still
                     } else {
                         Motion::Launch
@@ -1832,7 +1886,7 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                 return Ok(());
             }
             match event {
-                Event::Create => Ok(()),
+                Event::Create { .. } => Ok(()),
                 Event::Destroy => {
                     s.audience.pause(&e, &a)?;
                     e.v(
@@ -1859,6 +1913,11 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                 Event::Pause => {
                     crate::alerts::FOREGROUND.store(false, std::sync::atomic::Ordering::SeqCst);
                     s.foreground = false;
+                    // Leaving mid-intro must not leave an input-blocking layer on return.
+                    let intro = find(&e, &a, crate::launch::INTRO)?;
+                    if !intro.is_null() {
+                        dismiss(&e, &intro)?;
+                    }
                     s.audience.pause(&e, &a)
                 }
                 Event::Resume => {
@@ -1869,7 +1928,6 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                     s.leaving = false;
                     if std::mem::take(&mut s.reopen) && s.page == Page::Main {
                         s.updates.new_opening();
-                        Ui::new(&e, &a, &s.theme)?.intro()?;
                     }
                     s.foreground = true;
                     crate::alerts::FOREGROUND.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -1919,7 +1977,7 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                     s.capture(&e, &a)?;
                     let page = s.page;
                     if page.is_dialog() && !find(&e, &a, SCROLL)?.is_null() {
-                        s.page = page.underlay();
+                        s.page = s.underlay();
                         let result = s.draw(&e, &a, true, false);
                         s.page = page;
                         result?;
@@ -2085,7 +2143,7 @@ macro_rules! entry {
         #[no_mangle]pub extern "system" fn $name<'l>(e:JNIEnv<'l>,a:Obj<'l>,$($n:$t),*){dispatch(e,a,$event)}
     }
 }
-entry!(Java_app_myexpenses_MainActivity_created, Event::Create);
+entry!(Java_app_myexpenses_MainActivity_created, Event::Create { restored: !state.is_null() }, state:Obj<'l>);
 entry!(Java_app_myexpenses_MainActivity_resumed, Event::Resume);
 entry!(Java_app_myexpenses_MainActivity_paused, Event::Pause);
 entry!(Java_app_myexpenses_MainActivity_leaving, Event::Leave);

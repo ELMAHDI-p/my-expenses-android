@@ -131,15 +131,22 @@ fn generate(kind: i32) -> std::io::Result<()> {
             let n = p.text(name);
             let s = p.text(signature);
             let e = p.text(event);
-            add(0x101, e, void, 0, &[]);
+            // Pass savedInstanceState through to distinguish a restored task from a launch.
+            let created = name == "onCreate";
+            let event_signature = if created { s } else { void };
+            add(0x101, e, event_signature, 0, &[]);
             let [a, b] = p.method(parent, n, s).to_be_bytes();
-            let [c, d] = p.method(this, e, void).to_be_bytes();
+            let [c, d] = p.method(this, e, event_signature).to_be_bytes();
             let arg = signature != "()V";
             let mut body = vec![0x2a];
             if arg {
                 body.push(0x2b)
             }
-            body.extend([0xb7, a, b, 0x2a, 0xb6, c, d, 0xb1]);
+            body.extend([0xb7, a, b, 0x2a]);
+            if created {
+                body.push(0x2b);
+            }
+            body.extend([0xb6, c, d, 0xb1]);
             add(1, n, s, 1 + arg as u16, &body)
         }
         for name in ["onAnimationStart", "onAnimationCancel", "onAnimationRepeat"] {

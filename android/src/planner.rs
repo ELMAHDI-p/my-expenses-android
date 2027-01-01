@@ -664,7 +664,9 @@ impl Ui<'_, '_> {
                 if entering {
                     self.reveal(&c, 0)?;
                 }
-                self.label(&c, tr("Wallet balance"), 14, 0xe3dfff, false, FILL)?;
+                let heading = self.row(&c)?;
+                self.label(&heading, tr("Wallet balance"), 14, 0xe3dfff, false, FLEX)?;
+                self.help_button(&heading, &crate::guide_topics::PLAN, true)?;
                 self.label(&c, &b.money(balance), 29, WHITE, true, FILL)?;
                 let r = self.row(&c)?;
                 for (label, v) in [("Income", income), ("Expenses", spent)] {

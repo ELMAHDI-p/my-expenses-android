@@ -26,6 +26,8 @@
 !/android/src/drive.rs
 !/android/src/lib.rs
 !/android/src/i18n.rs
+!/android/src/guide.rs
+!/android/src/guide_topics.rs
 !/android/src/strings.tsv
 !/android/src/model.rs
 !/android/src/finance.rs
