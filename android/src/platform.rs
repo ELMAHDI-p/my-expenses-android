@@ -125,6 +125,34 @@ impl<'a> Env<'a> {
         )?;
         Ok(())
     }
+    pub fn has_ids(&self, ids: Obj) -> Result<bool> {
+        Ok(!ids.is_null()
+            && self
+                .0
+                .borrow()
+                .get_array_length(&jni::objects::JIntArray::from(ids))?
+                > 0)
+    }
+    pub fn app_static(
+        &self,
+        loader: &Obj,
+        class: &str,
+        name: &str,
+        sig: &str,
+        args: &[Val],
+    ) -> Result<Obj<'a>> {
+        let c = self.obj(
+            loader,
+            "loadClass",
+            "(Ljava/lang/String;)Ljava/lang/Class;",
+            &[(&self.js(class)?).into()],
+        )?;
+        Ok(self
+            .0
+            .borrow_mut()
+            .call_static_method(jni::objects::JClass::from(c), name, sig, args)?
+            .l()?)
+    }
     pub fn static_obj(&self, c: &str, n: &str, s: &str, args: &[Val]) -> Result<Obj<'a>> {
         Ok(self.0.borrow_mut().call_static_method(c, n, s, args)?.l()?)
     }

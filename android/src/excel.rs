@@ -272,7 +272,7 @@ impl<'a> Report<'a> {
             totals,
             daily,
             elapsed: elapsed_days(m, made),
-            budget: cents(book.budget),
+            budget: book.budget_for(m),
         }
     }
     fn log(&self) -> Result<String> {
@@ -730,6 +730,7 @@ mod tests {
         assert!(empty.summary().contains("No expenses recorded"));
         assert!(empty.days().contains("A1:F34"));
         b.entries.push(Entry {
+            details: Default::default(),
             id: "one".into(),
             added_at: Some("2026-12-12T19:05:07+01:00".parse().unwrap()),
             legacy_added_at: None,

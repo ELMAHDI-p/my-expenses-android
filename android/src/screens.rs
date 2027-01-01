@@ -125,6 +125,7 @@ impl<'e, 'l> Ui<'e, 'l> {
             (crate::i18n::tr("Add expense"), art::ADD),
             (crate::i18n::tr("Dashboard"), art::STATS),
             (crate::i18n::tr("History"), art::CLOCK),
+            (crate::i18n::tr("Plan"), art::CAL),
         ]
         .iter()
         .enumerate()
@@ -261,6 +262,7 @@ impl<'e, 'l> Ui<'e, 'l> {
             Main => match s.tab {
                 0 => self.entry(p, s)?,
                 1 => self.dashboard(p, s)?,
+                3 => self.planner(p, s)?,
                 _ => self.history(p, s)?,
             },
             Dates => {
@@ -757,7 +759,7 @@ impl<'e, 'l> Ui<'e, 'l> {
     }
     pub fn month_values(&self, root: &Obj, s: &App) -> Result {
         let picker = s.page == Dates;
-        if !picker && (s.page != Main || s.tab == 0) {
+        if !picker && (s.page != Main || s.tab == 0 || s.tab == 3) {
             return Ok(());
         }
         let m = if picker { s.picker } else { s.period };
@@ -868,7 +870,7 @@ impl<'e, 'l> Ui<'e, 'l> {
             self.layer(&frame, &c, WRAP)?;
             self.pad(&c, 16, 11)?;
             let spent = total(s.book.in_month(month(s.day)));
-            let limit = cents(s.book.budget);
+            let limit = s.book.budget_for(s.day);
             let left = limit - spent;
             let r = self.row(&c)?;
             let balance = self.label(
@@ -1064,6 +1066,7 @@ impl<'e, 'l> Ui<'e, 'l> {
             true,
         )?;
         self.desc(&save, crate::i18n::tr("Save expense"))?;
+        self.plan_preview(&c, s)?;
         if self.motion == Motion::Saved {
             self.pop(&save)?;
         }
@@ -1135,6 +1138,31 @@ impl<'e, 'l> Ui<'e, 'l> {
                     self.desc(&stamp, &crate::i18n::phrase("Added at {}", &[&text]))?;
                 }
             }
+            if !crate::device::masked() && (!x.details.empty() || !s.book.ledger.wallets.is_empty())
+            {
+                let raw = [
+                    s.book.ledger.name(x.details.wallet),
+                    &x.details.sub,
+                    &x.details.tags,
+                    &x.details.source,
+                ]
+                .into_iter()
+                .filter(|v| !v.is_empty())
+                .collect::<Vec<_>>()
+                .join(" · ");
+                self.label(&col, &raw, 12, self.accent, false, FILL)?;
+            }
+            if s.has_receipt(self.e, self.a, x)? {
+                self.button(
+                    &col,
+                    crate::i18n::tr("Receipt"),
+                    Action::Plan(crate::planner::Op::Receipt(x.id.clone())),
+                    FILL,
+                    self.soft,
+                    self.accent,
+                    12,
+                )?;
+            }
             if !x.note().is_empty() {
                 self.label(&col, x.note(), 13, self.dim, false, FILL)?;
             }
@@ -1148,7 +1176,7 @@ impl<'e, 'l> Ui<'e, 'l> {
             Ok(())
         })
     }
-    fn meter(&self, p: &Obj, value: Money, max: Money, fg: u32, bg: u32) -> Result {
+    pub(crate) fn meter(&self, p: &Obj, value: Money, max: Money, fg: u32, bg: u32) -> Result {
         let r = self.row(p)?;
         self.pad(&r, 2, 6)?;
         let frac = (value as f32 / max.max(1) as f32).clamp(0., 1.);
@@ -1284,7 +1312,14 @@ impl<'e, 'l> Ui<'e, 'l> {
                         "{} {} {} {} {:.2} {}",
                         s.book.category(&x.cat).display(),
                         s.book.category(&x.cat).name,
-                        x.note(),
+                        format!(
+                            "{} {} {} {} {}",
+                            x.note(),
+                            x.details.tags,
+                            x.details.sub,
+                            x.details.source,
+                            s.book.ledger.name(x.details.wallet)
+                        ),
                         s.book.money(x.value()),
                         x.amt,
                         x.added()
@@ -1494,7 +1529,7 @@ impl<'e, 'l> Ui<'e, 'l> {
         let m = s.period;
         let b = &s.book;
         let sum = total(b.in_month(m));
-        let left = cents(b.budget) - sum;
+        let left = b.budget_for(s.period) - sum;
         let mut ranks = b.ranks(m);
         let elapsed = elapsed_days(m, s.today);
         let balance = if left < 0 {
@@ -1528,7 +1563,8 @@ impl<'e, 'l> Ui<'e, 'l> {
             self.monthly_text(root, METRIC + i as i32, amount)?;
         }
         let meter = self.replace_region(root, METER)?;
-        self.meter(&meter, sum, cents(b.budget), self.accent, self.soft)?;
+        self.meter(&meter, sum, b.budget_for(s.period), self.accent, self.soft)?;
+        self.dashboard_summary(&meter, s)?;
         self.e.frame(|| self.draw_plot(root, s))?;
         let c = self.replace_region(root, RANKS)?;
         self.month_change(&c)?;

@@ -1,0 +1,8 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="expense" android:icon="@drawable/wallet" android:shortcutShortLabel="@string/quick_add">
+        <intent android:action="app.myexpenses.ADD" android:targetPackage="app.myexpenses" android:targetClass="app.myexpenses.MainActivity"/>
+    </shortcut>
+    <shortcut android:shortcutId="income" android:icon="@drawable/wallet" android:shortcutShortLabel="@string/quick_income">
+        <intent android:action="app.myexpenses.INCOME" android:targetPackage="app.myexpenses" android:targetClass="app.myexpenses.MainActivity"/>
+    </shortcut>
+</shortcuts>

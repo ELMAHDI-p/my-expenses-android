@@ -74,6 +74,9 @@ pub(crate) fn axis_top(peak: Money) -> f32 {
     (n * mag * 400.).round().max(peak as f32)
 }
 fn tick(cents: f32) -> String {
+    if crate::device::masked() {
+        return "•".into();
+    }
     let mut n = cents / 100.;
     for suffix in ["", "k", "M", "B", "T", "Q"] {
         if n < 1000. {
@@ -116,7 +119,7 @@ impl Plot {
         let limit = if s.trend == 1 {
             0
         } else {
-            cents(s.book.budget)
+            s.book.budget_for(s.period)
         };
         let max = axis_top(limit.max(vals.iter().copied().max().unwrap_or_default()));
         let labels = vals
@@ -424,11 +427,11 @@ impl Ui<'_, '_> {
         self.int(&legend, "setGravity", 16)?;
         self.int(&legend, "setId", LEGEND)?;
         self.layer(&head, &legend, WRAP)?;
-        if s.trend != 1 && cents(s.book.budget) > 0 {
+        if s.trend != 1 && s.book.budget_for(s.period) > 0 {
             self.label(&legend, "– – –", 15, budget_red(self.dark), true, WRAP)?;
             self.label(
                 &legend,
-                &crate::i18n::phrase("Limit  {}", &[&s.book.money(cents(s.book.budget))]),
+                &crate::i18n::phrase("Limit  {}", &[&s.book.money(s.book.budget_for(s.period))]),
                 13,
                 self.dim,
                 true,

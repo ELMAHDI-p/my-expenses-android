@@ -562,3 +562,180 @@ Local data changed. Reopen the app.	Les données locales ont changé. Rouvrez l�
 Invalid Drive identifier.	Identifiant Drive non valide.	معرّف Drive غير صالح.	كاين مشكل فالمعرّف ديال Drive.
 Missing file list.	Liste de fichiers indisponible.	قائمة الملفات غير متاحة.	لائحة الملفات ما متوفراش.
 A description exceeds the Excel cell limit of 32,767 characters.	Une description dépasse la limite de 32 767 caractères dans Excel.	يتجاوز أحد الأوصاف حد خلية Excel البالغ 32767 حرفًا.	شي وصف فات 32767 حرف، وهو الحد ديال خانة Excel.
+Plan	Plan	الخطة	الخطة
+Wallets	Portefeuilles	المحافظ	المحافظ
+Wallet balance	Solde des portefeuilles	رصيد المحافظ	الرصيد ديال المحافظ
+Income	Revenus	الدخل	المداخيل
+Transfer	Transfert	تحويل	حوّل
+Envelopes	Enveloppes	المظاريف	الظروف
+Goals	Objectifs	الأهداف	الأهداف
+Bills & repeats	Échéances	الفواتير والتكرار	الفواتير والتكرار
+Cash calendar	Calendrier	تقويم الأموال	التقويم
+Insights	Analyse	تحليلات	تحليلات
+Reports	Rapports	التقارير	التقارير
+Privacy & tools	Confidentialité	الخصوصية والأدوات	الخصوصية والأدوات
+Money	Mon argent	أموالي	فلوسي
+Planning	Planification	التخطيط	التخطيط
+Backup history	Sauvegardes	النسخ السابقة	النسخ القديمة
+Cash	Espèces	نقدًا	الكاش
+Recycle bin	Corbeille	المحذوفات	المحذوفات
+Debts	Dettes	الديون	الكريديات
+Expense details	Détails de la dépense	تفاصيل المصروف	تفاصيل المصروف
+Smart entry	Saisie rapide	إدخال ذكي	دخّل بسرعة
+Details	Détails	التفاصيل	التفاصيل
+Details ✓	Détails ✓	التفاصيل ✓	التفاصيل ✓
+Save	Enregistrer	حفظ	سجّل
+Saved	Enregistré	تم الحفظ	تسجّل
+Name	Nom	الاسم	السمية
+Safe to spend	Disponible	المتاح للإنفاق	اللي تقدر تصرف
+Net worth	Patrimoine net	صافي الثروة	الصافي ديالك
+Net cash flow	Solde du mois	صافي التدفق	صافي الشهر
+Estimate after reserves and bills this month.	Estimation après réserves et factures du mois.	تقدير بعد الاحتياطي وفواتير الشهر.	تقدير من بعد الاحتياط وفواتير الشهر.
+New wallet	Nouveau	محفظة جديدة	محفظة جديدة
+Opening balance	Solde initial	الرصيد الافتتاحي	الرصيد فاللول
+Choose a wallet for quick entry.	Choisissez le portefeuille de saisie.	اختر محفظة للإدخال السريع.	اختار المحفظة باش تسجّل بسرعة.
+Date · YYYY-MM-DD	Date · AAAA-MM-JJ	التاريخ · YYYY-MM-DD	التاريخ · YYYY-MM-DD
+To wallet	Vers	إلى محفظة	للمحفظة
+Person	Personne	الشخص	الشخص
+Source	Source	المصدر	المصدر
+Borrowed	Emprunt	اقترضت	تسلّفت
+Lent	Prêt	أقرضت	سلّفت
+Repaid	Remboursé	سددت	خلّصت
+Collected	Récupéré	استرددت	رجّعت فلوسي
+I owe	Je dois	عليّ	عليّا
+Owed to me	On me doit	لي	عند الناس
+Confirm removal	Confirmer la suppression	تأكيد الحذف	أكّد المسح
+Remove	Supprimer	حذف	مسح
+Expense	Dépense	مصروف	مصروف
+Salary	Salaire	راتب	الصالير
+Subscription	Abonnement	اشتراك	اشتراك
+Bill	Facture	فاتورة	فاتورة
+Free trial	Essai gratuit	تجربة مجانية	تجربة فابور
+Instalments	Échéancier	أقساط	بالدفعات
+Weekly	Hebdomadaire	أسبوعيًا	كل سيمانة
+Payments left	Paiements restants	الدفعات المتبقية	الدفعات الباقية
+Number of payments	Nombre de paiements	عدد الدفعات	شحال من دفعة
+Mark paid	Marquer comme payé	تسجيل الدفع	تخلّصات
+Annual subscriptions	Abonnements par an	الاشتراكات السنوية	الاشتراكات فالعام
+Stop repeating	Arrêter la répétition	إيقاف التكرار	وقف التكرار
+Recurring expenses, salaries, subscriptions and instalments post automatically on opening. Confirm bills and trials manually.	À l’ouverture, les dépenses récurrentes, salaires, abonnements et échéances sont enregistrés. Confirmez les factures et essais manuellement.	تُسجّل المصاريف المتكررة والرواتب والاشتراكات والأقساط عند الفتح. أكّد الفواتير والتجارب يدويًا.	المصاريف المتكررة والصالير والاشتراكات والدفعات كيتسجلو ملي كتحلّ التطبيق. أكّد الفواتير والتجارب بيدك.
+First date · YYYY-MM-DD	Début · AAAA-MM-JJ	البداية · YYYY-MM-DD	البداية · YYYY-MM-DD
+Unallocated	Non affecté	غير مخصص	باقي ما تقسمش
+Envelope left	Reste de l’enveloppe	المتبقي في الظرف	الباقي فالظرف
+Rollover	Reporter le solde	ترحيل الرصيد	دوز الباقي
+Rollover ✓	Reporter le solde ✓	ترحيل الرصيد ✓	دوز الباقي ✓
+Carry unused base budget from the previous active month only.	Reporter le reste du budget de base du mois précédent s’il a eu des dépenses.	ترحيل ما تبقى من الميزانية الأساسية للشهر الماضي إذا سُجلت مصاريف.	دوّز الباقي من ميزانية الشهر اللي فات إلا كانت فيه مصاريف.
+Monthly limit · 0 removes it	Plafond mensuel · 0 pour supprimer	الحد الشهري · 0 لإزالته	السقف الشهري · 0 باش تحيدو
+Savings goal	Épargne	هدف ادخار	هدف التوفير
+Emergency fund	Fonds d’urgence	صندوق الطوارئ	فلوس الطوارئ
+Ramadan	Ramadan	رمضان	رمضان
+Eid	Aïd	العيد	العيد
+Daret	Daret	جمعية ادخار	دارت
+Reserved	Réservé	المحجوز	المعزول
+New goal	Nouvel objectif	هدف جديد	هدف جديد
+Reserves reduce safe spending without moving money.	Les réserves réduisent le disponible sans déplacer de fonds.	الاحتياطي يقلل المتاح للإنفاق دون تحويل المال.	الاحتياط كينقص المتاح للصرف بلا ما تحوّل الفلوس.
+Target	Montant cible	المبلغ المستهدف	شحال باغي تجمع
+Already saved	Déjà épargné	المدخر حاليًا	شحال جمعت
+Deposit	Ajouter	إيداع	زيد
+Withdraw	Retirer	سحب	نقص
+Contribution or withdrawal	Montant à ajouter ou retirer	مبلغ الإيداع أو السحب	شحال غتزيد ولا تنقص
+Participants	Participants	المشاركون	المشاركين
+Payout · YYYY-MM-DD	Versement · AAAA-MM-JJ	الاستلام · YYYY-MM-DD	النوبة · YYYY-MM-DD
+Target date · YYYY-MM-DD	Échéance · AAAA-MM-JJ	تاريخ الهدف · YYYY-MM-DD	التاريخ · YYYY-MM-DD
+Restore expense	Restaurer la dépense	استعادة المصروف	رجّع المصروف
+No deleted expenses.	Aucune dépense supprimée.	لا مصاريف محذوفة.	ما كاين حتى مصروف ممسوح.
+Last month	Mois précédent	الشهر الماضي	الشهر اللي فات
+Projected spending	Prévision du mois	الإنفاق المتوقع	المصاريف المتوقعة
+Budget alert · 80% or more used	Alerte · au moins 80 % utilisés	تنبيه · استهلاك 80٪ أو أكثر	ردّ البال · تصرفات 80٪ ولا كثر
+Budget score	Score budgétaire	تقييم الميزانية	نقطة الميزانية
+100 within budget, minus projected overspend percent.	100 moins le pourcentage de dépassement prévu.	100 ناقص نسبة التجاوز المتوقعة.	100 ناقص النسبة اللي ممكن تفوت الميزانية.
+Annual spending	Dépenses annuelles	الإنفاق السنوي	مصاريف العام
+Change vs last month	Écart mensuel	التغير عن الشهر الماضي	الفرق مع الشهر اللي فات
+Suggested budget	Budget suggéré	الميزانية المقترحة	ميزانية مقترحة
+Average of the last three active months.	Moyenne des mois actifs sur les trois derniers mois.	متوسط الأشهر النشطة من آخر ثلاثة أشهر.	المعدل ديال الشهور النشيطة فآخر 3 شهور.
+A 10% cut would save	Économie si −10 %	التوفير عند خفض 10٪	إلا نقصتي 10٪ غتوفّر
+Possible repeat	Répétition possible	تكرار محتمل	ممكن كيتعاود
+Unusual	Inhabituel	غير معتاد	غير عادي
+Upcoming	À venir	القادم	اللي جاي
+Darker days have higher spending. Tap a day.	Sélectionnez un jour. La couleur indique les fortes dépenses.	اختر يومًا. اللون الداكن يدل على إنفاق أعلى.	اختار نهار. اللون الغامق كيعني صرف كثر.
+Add income	Ajouter un revenu	إضافة دخل	زيد مدخول
+Apply	Appliquer	تطبيق	طبّق
+Receipt	Reçu	الإيصال	التوصيل
+Attach receipt	Joindre un reçu	إرفاق إيصال	زيد التوصيل
+Receipt attached ✓	Reçu joint ✓	تم إرفاق الإيصال ✓	تزّاد التوصيل ✓
+Receipts stay on this device.	Le lien du reçu reste sur ce téléphone.	رابط الإيصال يبقى على هذا الجهاز.	رابط التوصيل كيبقى فهاد التليفون.
+Foreign purchase	Achat en devise	شراء بعملة أجنبية	شراء بعملة خرى
+Foreign amount	Montant en devise	المبلغ الأجنبي	المبلغ بالعملة الأخرى
+Currency code	Code devise	رمز العملة	كود العملة
+Optional manual conversion	Conversion manuelle facultative	تحويل يدوي اختياري	تحويل باليد اختياري
+Rate per unit	Taux par unité	سعر الوحدة	الثمن للوحدة
+Subcategory	Sous-catégorie	فئة فرعية	صنف فرعي
+Tags · trip, family, project	Étiquettes · voyage, famille, projet	وسوم · سفر، عائلة، مشروع	وسوم · سفر، عائلة، مشروع
+Paste a purchase or bank message. Check the amount and category before saving.	Collez un achat ou un message bancaire. Vérifiez le montant et la catégorie avant de valider.	ألصق تفاصيل الشراء أو رسالة البنك. راجع المبلغ والفئة قبل الحفظ.	لسق الشرا ولا ميساج البنك. شوف المبلغ والصنف قبل ما تسجّل.
+Review expense	Vérifier la dépense	مراجعة المصروف	راجع المصروف
+Text	Texte	النص	النص
+Speak	Dicter	إملاء صوتي	هضر
+Scan receipt	Scanner un reçu	مسح الإيصال	سكاني التوصيل
+Scanning receipt…	Lecture du reçu…	جارٍ قراءة الإيصال…	كنقرا التوصيل…
+Uses the phone’s speech service. Offline support varies.	Utilise le service vocal du téléphone. Le mode hors ligne dépend de l’appareil.	يستخدم خدمة الصوت في الهاتف. العمل دون اتصال يعتمد على الجهاز.	كيستعمل الخدمة الصوتية ديال التليفون. بلا نت على حساب الجهاز.
+Choose a currency.	Choisissez une devise.	اختر عملة.	اختار العملة.
+Choose a backup.	Choisissez une sauvegarde.	اختر نسخة.	اختار نسخة.
+Use YYYY-MM-DD.	Utilisez AAAA-MM-JJ.	استخدم YYYY-MM-DD.	استعمل YYYY-MM-DD.
+Enter a name.	Indiquez un nom.	أدخل اسمًا.	كتب السمية.
+Enter a positive amount.	Entrez un montant positif.	أدخل مبلغًا موجبًا.	دخل مبلغ كثر من صفر.
+Name already in use.	Nom déjà utilisé.	الاسم مستخدم.	هاد السمية كاينة.
+CSV currency does not match.	La devise du CSV est différente.	عملة الملف مختلفة.	العملة فالملف مختلفة.
+Cannot attach receipt.	Impossible de joindre le reçu.	تعذّر إرفاق الإيصال.	ما قدرناش نزيدو التوصيل.
+Cannot create backup.	Création de la sauvegarde impossible.	تعذّر إنشاء نسخة.	ما قدرناش نصاوبو نسخة.
+Check the CSV headers.	Vérifiez les colonnes du CSV.	راجع أعمدة CSV.	راجع الخانات ديال CSV.
+Check the exchange rate.	Vérifiez le taux de change.	راجع سعر الصرف.	راجع الصرف.
+Check the selected range.	Vérifiez les limites choisies.	راجع النطاق المحدد.	راجع الحدود اللي ختاريتي.
+Enter the number of payments.	Indiquez le nombre de paiements.	أدخل عدد الدفعات.	دخل شحال من دفعة.
+Amount exceeds savings.	Montant supérieur à l’épargne.	المبلغ يتجاوز المدخرات.	المبلغ كثر من اللي جمعت.
+Payment exceeds the outstanding debt.	Paiement supérieur à la dette.	الدفع يتجاوز الدين.	الدفعة كثر من الكريدي.
+Select two different wallets.	Choisissez deux portefeuilles différents.	اختر محفظتين مختلفتين.	اختار جوج محافظ مختلفين.
+Remove repayments first.	Retirez les remboursements d’abord.	احذف الدفعات أولاً.	حيد الدفعات اللولة.
+Export CSV	Exporter en CSV	تصدير CSV	خرّج CSV
+Import CSV	Importer un CSV	استيراد CSV	دخّل CSV
+Review import	Vérifier l’import	مراجعة الاستيراد	راجع الاستيراد
+Share summary	Partager le résumé	مشاركة الملخص	شارك الخلاصة
+Confirm import	Confirmer l’import	تأكيد الاستيراد	أكّد الاستيراد
+Confirm restore	Confirmer la restauration	تأكيد الاستعادة	أكّد الاسترجاع
+From · YYYY-MM-DD	Du · AAAA-MM-JJ	من · YYYY-MM-DD	من · YYYY-MM-DD
+To · YYYY-MM-DD	Au · AAAA-MM-JJ	إلى · YYYY-MM-DD	حتى · YYYY-MM-DD
+Keyword or tag	Mot-clé ou étiquette	كلمة أو وسم	كلمة ولا وسم
+Minimum	Minimum	الأدنى	الأقل
+Maximum	Maximum	الأعلى	الأكثر
+UTF-8 · Date, Category, Description, Amount. Use YYYY-MM-DD.	UTF-8 · Date, Catégorie, Description, Montant. Format AAAA-MM-JJ.	UTF-8 · التاريخ، الفئة، الوصف، المبلغ. استخدم YYYY-MM-DD.	UTF-8 · التاريخ، الصنف، الوصف، المبلغ. استعمل YYYY-MM-DD.
+New expenses only. Check before importing.	Nouvelles dépenses uniquement. Vérifiez avant d’importer.	المصاريف الجديدة فقط. تحقق قبل الاستيراد.	غير المصاريف الجداد. تأكد قبل ما تدخّلهم.
+Import up to 10,000 rows at once.	Maximum de 10 000 lignes par import.	الحد 10000 صف لكل عملية.	حتى لـ 10000 سطر فالمرة.
+Include an amount in digits.	Indiquez un montant en chiffres.	أدخل المبلغ بالأرقام.	كتب المبلغ بالأرقام.
+Enable app lock	Verrouiller l’application	تفعيل قفل التطبيق	فعّل قفل التطبيق
+Disable app lock	Désactiver le verrou	تعطيل قفل التطبيق	حيّد القفل
+Unlock	Déverrouiller	فتح القفل	حلّ القفل
+Hide amounts	Masquer les montants	إخفاء المبالغ	خبّي المبالغ
+Show amounts	Afficher les montants	إظهار المبالغ	بيّن المبالغ
+Set a device screen lock first.	Activez le verrouillage du téléphone.	فعّل قفل شاشة الهاتف أولاً.	فعّل قفل التليفون اللول.
+Daily bill reminders	Rappels de factures	تذكير يومي بالفواتير	تفكير يومي بالفواتير
+Turn off reminders	Désactiver les rappels	إيقاف التذكيرات	حبس التذكيرات
+A payment is due soon. Open My Expenses to review it.	Une échéance approche. Ouvrez My Expenses pour la consulter.	اقترب موعد دفعة. افتح My Expenses للمراجعة.	قرب وقت الخلاص. حلّ My Expenses وراجع.
+Allow notifications, then tap again.	Autorisez les notifications puis réessayez.	اسمح بالإشعارات ثم اضغط مجددًا.	سمح بالإشعارات وعاود ضغط.
+Add the balance widget or quick tile from Android. App lock hides the widget.	Ajoutez le widget ou la tuile depuis Android. Le verrou masque le solde.	أضف الأداة أو اختصار الإعدادات من أندرويد. القفل يخفي الرصيد.	زيد الويدجيت ولا الاختصار من أندرويد. القفل كيخبي الرصيد.
+Open app	Ouvrir	فتح التطبيق	حلّ التطبيق
+Encrypted backup	Sauvegarde chiffrée	نسخة مشفرة	نسخة مشفرة
+Save encrypted file	Enregistrer le fichier chiffré	حفظ ملف مشفر	سجّل ملف مشفر
+Open encrypted file	Ouvrir un fichier chiffré	فتح ملف مشفر	حل ملف مشفر
+Password	Mot de passe	كلمة المرور	كلمة السر
+Use at least 10 characters.	Utilisez au moins 10 caractères.	استخدم 10 أحرف على الأقل.	دير على الأقل 10 حروف.
+Invalid encrypted backup.	Sauvegarde chiffrée invalide.	النسخة المشفرة غير صالحة.	النسخة المشفرة ما صالحةش.
+Wrong password or damaged backup.	Mot de passe incorrect ou fichier endommagé.	كلمة المرور خاطئة أو النسخة تالفة.	كلمة السر غالطة ولا النسخة خاسرة.
+Three previous local saves. Restoring replaces this profile and syncs on the next backup.	Les trois dernières copies locales. La restauration remplace ce profil et se synchronise à la prochaine sauvegarde.	آخر ثلاث نسخ محلية. الاستعادة تستبدل الملف وتُزامن في النسخة التالية.	آخر 3 نسخ محلية. الاسترجاع كيبدّل هاد الحساب وغيتزامن فالنسخة الجاية.
+Working…	En cours…	جارٍ العمل…	كنخدم…
+Device colours	Couleurs du téléphone	ألوان الجهاز	ألوان التليفون
+Device colours ✓	Couleurs du téléphone ✓	ألوان الجهاز ✓	ألوان التليفون ✓
+Find spending	Analyser la demande	بحث في الإنفاق	قلّب فالمصاريف
+Use a category name, #tag or total.	Utilisez une catégorie, #étiquette ou total.	استخدم اسم فئة أو #وسم أو المجموع.	استعمل السمية ديال الصنف ولا #وسم ولا المجموع.
+How much on transport last month?	Combien en transport le mois dernier ?	كم أنفقت على النقل الشهر الماضي؟	شحال صرفت على النقل الشهر اللي فات؟
+All wallets	Tous les portefeuilles	كل المحافظ	المحافظ كاملة
+All rows count as expenses. Exclude any deposits.	Chaque ligne est une dépense. Excluez les versements reçus.	كل صف يُعد مصروفًا. استبعد الإيداعات.	كل سطر كيتحسب مصروف. حيد المداخيل.
+Exclude	Exclure	استبعاد	حيّد

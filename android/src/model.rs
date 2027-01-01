@@ -159,6 +159,8 @@ pub fn local_instant(ms: i64, offset_ms: i32) -> Option<AddedAt> {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Entry {
+    #[serde(default, skip_serializing_if = "crate::finance::Details::empty")]
+    pub details: crate::finance::Details,
     pub id: String,
     pub date: Day,
     #[serde(default, rename = "addedAt", skip_serializing_if = "Option::is_none")]
@@ -208,6 +210,8 @@ impl Entry {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Book {
+    #[serde(default, skip_serializing_if = "crate::finance::Ledger::empty")]
+    pub ledger: crate::finance::Ledger,
     pub cats: Vec<Category>,
     pub entries: Vec<Entry>,
     pub budget: f64,
@@ -230,6 +234,7 @@ impl Default for Book {
             "Other",
         ];
         Self {
+            ledger: Default::default(),
             cats: names
                 .iter()
                 .enumerate()
@@ -255,13 +260,21 @@ pub fn total<'a>(items: impl IntoIterator<Item = &'a Entry>) -> Money {
     items.into_iter().map(Entry::value).sum()
 }
 pub fn unique(prefix: char) -> String {
-    format!(
-        "{prefix}{:x}",
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos()
-    )
+    // Batch imports may generate more than one ID per clock tick.
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static LAST: AtomicU64 = AtomicU64::new(0);
+    let clock = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos() as u64;
+    let mut prev = LAST.load(Ordering::Relaxed);
+    loop {
+        let id = clock.max(prev.saturating_add(1));
+        match LAST.compare_exchange_weak(prev, id, Ordering::Relaxed, Ordering::Relaxed) {
+            Ok(_) => return format!("{prefix}{id:x}"),
+            Err(observed) => prev = observed,
+        }
+    }
 }
 impl Book {
     pub fn unit(&self) -> &str {
@@ -272,6 +285,9 @@ impl Book {
         }
     }
     pub fn money(&self, n: Money) -> String {
+        if crate::device::masked() {
+            return "••••".into();
+        }
         format!("{} {}", crate::i18n::decimal(format_amount(n)), self.unit())
     }
     pub fn parse(raw: &str) -> Result<Self> {
@@ -302,6 +318,7 @@ impl Book {
         {
             return Err("Invalid expense data.".into());
         }
+        book.validate_ledger()?;
         Ok(book)
     }
     pub fn category(&self, id: &str) -> &Category {

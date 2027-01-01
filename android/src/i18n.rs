@@ -305,6 +305,7 @@ mod tests {
         let day: Day = "2026-12-12".parse().unwrap();
         let note = "Coffee 123 · خبز · Journal[Date] · Daily!test";
         b.entries.push(Entry {
+            details: Default::default(),
             id: "demo".into(),
             added_at: Some("2026-12-12T19:05:07+01:00".parse().unwrap()),
             legacy_added_at: None,

@@ -23,7 +23,7 @@ fn service<'l>(e: &Env<'l>, ctx: &Obj, key: &str) -> Result<Obj<'l>> {
         &[(&e.js(key)?).into()],
     )
 }
-fn permitted(e: &Env, ctx: &Obj) -> Result<bool> {
+pub(crate) fn permitted(e: &Env, ctx: &Obj) -> Result<bool> {
     Ok(sdk(e)? < 33
         || e.call(
             ctx,
@@ -60,13 +60,16 @@ pub fn enabled(e: &Env, ctx: &Obj) -> Result<bool> {
 }
 
 fn channel(e: &Env, manager: &Obj) -> Result {
+    make_channel(e, manager, CHANNEL, "App updates")
+}
+fn make_channel(e: &Env, manager: &Obj, key: &str, label: &str) -> Result {
     if sdk(e)? >= 26 {
         let info = e.make(
             "android/app/NotificationChannel",
             "(Ljava/lang/String;Ljava/lang/CharSequence;I)V",
             &[
-                (&e.js(CHANNEL)?).into(),
-                (&e.js(crate::i18n::tr("App updates"))?).into(),
+                (&e.js(key)?).into(),
+                (&e.js(crate::i18n::tr(label))?).into(),
                 3.into(),
             ],
         )?;
@@ -184,13 +187,45 @@ pub fn schedule(e: &Env, ctx: &Obj) -> Result {
 }
 
 fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
+    let title = crate::i18n::phrase("My Expenses {} is available", &[&r.version]);
+    notify(
+        e,
+        ctx,
+        false,
+        &title,
+        "Open My Expenses to download this update.",
+    )
+}
+pub fn remind(e: &Env, ctx: &Obj) -> Result {
+    if !permitted(e, ctx)? {
+        return Ok(());
+    }
+    notify(
+        e,
+        ctx,
+        true,
+        crate::i18n::tr("Bills & repeats"),
+        "A payment is due soon. Open My Expenses to review it.",
+    )
+}
+fn notify(e: &Env, ctx: &Obj, bill: bool, title: &str, message: &str) -> Result {
     let manager = service(e, ctx, "notification")?;
-    channel(e, &manager)?;
+    let key = if bill { "bills" } else { CHANNEL };
+    make_channel(
+        e,
+        &manager,
+        key,
+        if bill {
+            "Bills & repeats"
+        } else {
+            "App updates"
+        },
+    )?;
     let builder = if sdk(e)? >= 26 {
         e.make(
             "android/app/Notification$Builder",
             "(Landroid/content/Context;Ljava/lang/String;)V",
-            &[ctx.into(), (&e.js(CHANNEL)?).into()],
+            &[ctx.into(), (&e.js(key)?).into()],
         )?
     } else {
         e.make(
@@ -211,7 +246,12 @@ fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
             &intent,
             "setAction",
             "(Ljava/lang/String;)Landroid/content/Intent;",
-            &[(&e.js("app.myexpenses.UPDATES")?).into()],
+            &[(&e.js(if bill {
+                "app.myexpenses.BILLS"
+            } else {
+                "app.myexpenses.UPDATES"
+            })?)
+                .into()],
         )?;
         e.v(
             &intent,
@@ -232,7 +272,15 @@ fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
         ) // FLAG_IMMUTABLE
     };
     let icon = e
-        .constant("android/R$drawable", "stat_sys_download_done", "I")?
+        .constant(
+            "android/R$drawable",
+            if bill {
+                "ic_dialog_info"
+            } else {
+                "stat_sys_download_done"
+            },
+            "I",
+        )?
         .i()?;
     e.v(
         &builder,
@@ -246,13 +294,10 @@ fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
         "(I)Landroid/app/Notification$Builder;",
         &[crate::view::argb(crate::view::PURPLE).into()],
     )?;
-    let title = crate::i18n::phrase("My Expenses {} is available", &[&r.version]);
+
     for (method, text) in [
-        ("setContentTitle", title.as_str()),
-        (
-            "setContentText",
-            crate::i18n::tr("Open My Expenses to download this update."),
-        ),
+        ("setContentTitle", title),
+        ("setContentText", crate::i18n::tr(message)),
     ] {
         e.v(
             &builder,
@@ -279,7 +324,12 @@ fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
         "(ILjava/lang/CharSequence;Landroid/app/PendingIntent;)Landroid/app/Notification$Builder;",
         &[
             icon.into(),
-            (&e.js(crate::i18n::tr("View update"))?).into(),
+            (&e.js(crate::i18n::tr(if bill {
+                "Open app"
+            } else {
+                "View update"
+            }))?)
+                .into(),
             (&pending(2)?).into(),
         ],
     )?;
@@ -288,7 +338,10 @@ fn post(e: &Env, ctx: &Obj, r: &Release) -> Result {
         &manager,
         "notify",
         "(ILandroid/app/Notification;)V",
-        &[JOB.into(), (&notification).into()],
+        &[
+            (if bill { 303 } else { JOB }).into(),
+            (&notification).into(),
+        ],
     )
 }
 

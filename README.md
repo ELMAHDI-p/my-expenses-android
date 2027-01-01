@@ -1,16 +1,51 @@
-# My Expenses 2.8.1 for Android
+# My Expenses 3.0.0 for Android
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v2.8.1/My-Expenses-2.8.1.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v2.8.1) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Public releases](https://github.com/ELMAHDI-p/my-expenses-android/releases) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 2.8.1 uses version code 17.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 3.0.0 uses version code 18.
 
-Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2, 2.6.3, 2.7.0 or 2.8.0 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2, 2.6.3, 2.7.0, 2.8.0 or 2.8.1 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
 The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
+
+## Getting started with Plan
+
+**Before updating, save a JSON backup and update each phone using the same Drive profile.** Earlier versions can discard 3.0 fields if they save or sync changes. The profile keeps the same file location and existing purchases. Purchases without a wallet belong to Cash. Wallet balances include the entire recorded history. Enter a starting balance from before that history, or a wallet may initially show a negative balance.
+
+| Where to go | What to do |
+| --- | --- |
+| Plan → Wallets | Set the opening Cash balance, create bank or household wallets and choose a wallet for new purchases. |
+| Plan → Add income / Transfer | Record salary and other inflows, or move funds between wallets without inflating spending. |
+| Add expense → Details | Choose the wallet, type a subcategory and tags, link a receipt image or manually convert a foreign purchase. The rate is the amount of your profile currency for one foreign unit. |
+| Plan → Envelopes | Select a category and save a monthly cap. The optional rollover adds leftover base budget from the previous month if it had expenses. It does not compound. |
+| Plan → Goals | Set savings targets and add or withdraw reserves. Emergency, Ramadan, Eid and Daret presets include targets and dates. Daret also has a participants field. Reserves do not move cash. |
+| Plan → Bills & repeats | Create weekly or monthly expenses, salaries, subscriptions or instalments. Due transactions post on creation or when opening the main screen. Catch-up is limited to 500 postings per pass. Bills and trial dates are reminders until you choose Mark paid. Stop a trial reminder before a cancelled trial is due. |
+| Plan → Debts | Record money lent and borrowed. Use the same person name for repayments. The net worth figure combines tracked wallets and outstanding loans. |
+| Plan → Insights / Cash calendar | Explore monthly and annual spending, upcoming dates, projections and repeated or unusually large purchases. The budget score is a spending comparison. |
+| Plan → Reports | Filter expenses by date, wallet, amount or keyword. Ask a short question with a category, #tag or total and a period. Review the resulting filters before sharing a summary or exporting CSV. |
+| Plan → Recycle bin | Restore a deleted expense or confirm its removal. Older backups can still contain removed records. |
+| Plan → Privacy & tools | Hide displayed totals, enable device authentication, set bill reminders, select dashboard rows, use device accent colours on supported phones, or export a password-protected backup. |
+
+**Safe to spend** uses the lower of remaining monthly budget and recorded wallet funds after reserves, then deducts scheduled outgoing amounts due this month. It is an estimate based only on what you entered. The app has no automatic connection to your bank. The monthly projection uses the daily average so far. The suggested budget averages spending in the active months out of the last three. A purchase above three times the monthly median may be highlighted once there are at least four purchases. Repeats match a note, amount and category in consecutive months.
+
+### Import and smart entry
+
+- **Smart entry** accepts pasted or shared text with a numeric amount. You can also scan an image or ask the phone’s speech recognizer for a draft. Android receives the selected language, including ar-MA for Moroccan Darija. Check the amount, date and category before tapping Add expense. Remove sensitive text from notes before saving.
+- The bundled Latin-script text recognizer processes images on the device. It looks for common total and MAD labels, the first merchant line and supported dates. Arabic-only receipts, handwriting and complex receipts may need manual entry. The phone’s speech service can require a network connection. This app requests offline recognition. It does not read your SMS inbox or bank notifications.
+- **CSV import** expects UTF-8 with comma or semicolon separators, a Date and Amount column and optional Category and Description. ISO dates and DD/MM/YYYY work. French headers including Montant, Débit and Libellé are recognized. Use expense-only files. Review the preview and exclude credits before confirming. Matching rows already in the ledger are skipped. Unmatched wallets default to Cash. A complete JSON backup preserves more information than CSV.
+- Long-press the launcher icon for income and expense shortcuts. Add the My Expenses tile from Quick Settings or place the balance widget on your home screen.
+
+### Privacy and recovery
+
+The optional lock uses Android’s biometric or device credential prompt on Android 11 and later and screen lock confirmation on older devices. Hiding amounts masks displayed totals. Input fields, notes and exported files may still show numbers. The home widget hides totals with either lock or privacy enabled.
+
+**Backup history** rotates up to three earlier local copies for the active profile. A restore replaces the current profile and can sync to Drive. Keep a separate backup before restoring. Local files and plain JSON Drive sync keep their existing format. Only a manually exported .mex file is password-encrypted with AES-256-GCM and a PBKDF2-HMAC-SHA256 derived key. Losing that password makes the file unusable. Receipt links remain local and require access to the original image. They do not travel through a backup or Drive.
+
+The app uses local rules and purchase history for suggestions. There is no cloud AI assistant, automatic exchange-rate feed, direct bank integration or live multi-user wallet collaboration. A household can use the same device with a dedicated wallet and tags.
 
 ## Time of entry
 
@@ -82,7 +117,9 @@ All application code is Rust. The Android SDK provides the Activity, native view
 
 | Location in android | Responsibility |
 | --- | --- |
-| activity.rs | Generates JVM entry classes for the Activity and update job with native callbacks |
+| activity.rs | Generates the Activity, update job, widget, Quick Settings tile, authentication and reminder entry points |
+| src/finance.rs, src/planner.rs | Per-profile money records, recurrence, analytics and the Plan screens |
+| src/device.rs, src/tools.rs | Android integrations, authentication, CSV, encrypted copies, receipt recognition and input review |
 | src/updates.rs, src/download.rs, src/alerts.rs | GitHub release checks, APK verification, Android installation prompts and notifications |
 | src/audience.rs, src/worker.rs | Optional activity sharing, owner dashboard and background tasks |
 | src/app.rs | Lifecycle, user actions, Google consent, sync scheduling and background jobs |

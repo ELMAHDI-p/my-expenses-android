@@ -77,6 +77,24 @@ impl<'e, 'l> Ui<'e, 'l> {
                 0xf6f6fb, WHITE, 0x191833, 0x62627a, 0xeeeaff, PURPLE, 0xac304a, 0xe6e5f0,
             ]
         };
+        let (accent, soft) = if e
+            .constant("android/os/Build$VERSION", "SDK_INT", "I")?
+            .i()?
+            >= 31
+            && e.get(&e.pref(a, "appearance")?, "dynamic", "")? == "1"
+        {
+            let tone = |n: &str| -> Result<u32> {
+                let id = e.constant("android/R$color", n, "I")?.i()?;
+                Ok((e.call(a, "getColor", "(I)I", &[id.into()])?.i()? as u32) & 0xffffff)
+            };
+            if dark {
+                (tone("system_accent1_200")?, tone("system_accent1_800")?)
+            } else {
+                (tone("system_accent1_700")?, tone("system_accent1_100")?)
+            }
+        } else {
+            (accent, soft)
+        };
         let w = e.obj(a, "getWindow", "()Landroid/view/Window;", &[])?;
         let decor = e.obj(&w, "getDecorView", "()Landroid/view/View;", &[])?;
         let sdk = e

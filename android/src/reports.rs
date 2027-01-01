@@ -404,7 +404,7 @@ impl<'a> Report<'a> {
         let Self {
             b, m, made, total, ..
         } = *self;
-        let budget = cents(b.budget);
+        let budget = b.budget_for(m);
         let left = budget - total;
         let elapsed = elapsed_days(m, made) as Money;
         p.rect(12., 25., 186., 36., 4., 0x5840ca);
@@ -965,6 +965,7 @@ mod tests {
         b.budget = 0.;
         assert!(pdf(&b, m, m, false).unwrap().starts_with(b"%PDF-"));
         b.entries.push(Entry {
+            details: Default::default(),
             id: "a".into(),
             added_at: Some("2026-12-12T19:05:07+01:00".parse().unwrap()),
             legacy_added_at: None,

@@ -42,6 +42,7 @@ pub enum Page {
 }
 #[derive(Clone, Debug)]
 pub enum Action {
+    Plan(crate::planner::Op),
     Theme(&'static str),
     Language(&'static str),
     Tab(usize),
@@ -110,16 +111,22 @@ struct Snapshot {
     local: String,
     token: String,
 }
-enum Done {
+pub(crate) enum Done {
+    Csv(Vec<Entry>),
+    Scan(String),
     Fetched(String, String, String),
     Uploaded(String, String),
     Imported(Book),
     Saved,
 }
 pub struct App {
+    pub plan: crate::planner::State,
+    locked: bool,
+    prompting: bool,
+    auth_cb: Option<GlobalRef>,
     activity: GlobalRef,
     handler: GlobalRef,
-    dir: PathBuf,
+    pub(crate) dir: PathBuf,
     raw: String,
     pub book: Book,
     pub theme: String,
@@ -167,7 +174,7 @@ pub struct App {
     dialog_actions: Vec<Action>,
     dialog_fixed: usize,
     pub plot: Option<crate::chart::Plot>,
-    id: String,
+    pub(crate) id: String,
     account: String,
     foreground: bool,
     leaving: bool,
@@ -192,7 +199,7 @@ fn local_time(e: &Env, zone: &Obj, ms: i64) -> Result<AddedAt> {
     let offset = e.call(zone, "getOffset", "(J)I", &[ms.into()])?.i()?;
     local_instant(ms, offset).ok_or_else(|| "Invalid device time.".into())
 }
-fn load_book(e: &Env, raw: &str) -> Result<Book> {
+pub(crate) fn load_book(e: &Env, raw: &str) -> Result<Book> {
     let mut book = Book::parse(raw)?;
     let zone = device_zone(e)?;
     for entry in &mut book.entries {
@@ -202,10 +209,13 @@ fn load_book(e: &Env, raw: &str) -> Result<Book> {
     }
     Ok(book)
 }
+pub(crate) fn instant(e: &Env) -> Result<AddedAt> {
+    local_time(e, &device_zone(e)?, now() as i64)
+}
 fn today(e: &Env) -> Result<Day> {
     Ok(e.date(now(), "yyyy-MM-dd")?.parse()?)
 }
-fn profile(dir: &std::path::Path, id: &str) -> PathBuf {
+pub(crate) fn profile(dir: &std::path::Path, id: &str) -> PathBuf {
     if id.is_empty() {
         dir.to_owned()
     } else {
@@ -251,6 +261,10 @@ impl App {
             &[(&main).into()],
         )?)?;
         Ok(Self {
+            plan: crate::device::state(e, a)?,
+            locked: false,
+            prompting: false,
+            auth_cb: None,
             activity: e.global(a)?,
             handler,
             dir,
@@ -348,6 +362,7 @@ impl App {
                 self.amount = input(e, a, AMOUNT)?;
                 self.note = input(e, a, NOTE)?
             }
+            Page::Main if self.tab == 3 => self.plan.capture(e, a)?,
             Page::Main if self.tab == 2 => self.query = input(e, a, QUERY)?,
             Page::Currency => self.unit_query = input(e, a, QUERY)?,
             Page::Categories => self.draft.name = input(e, a, NEW_NAME)?,
@@ -356,7 +371,13 @@ impl App {
         }
         Ok(())
     }
-    fn draw<'a>(&mut self, e: &Env<'a>, a: &Obj<'a>, retain: bool, animate: bool) -> Result {
+    pub(crate) fn draw<'a>(
+        &mut self,
+        e: &Env<'a>,
+        a: &Obj<'a>,
+        retain: bool,
+        animate: bool,
+    ) -> Result {
         self.present(
             e,
             a,
@@ -402,13 +423,22 @@ impl App {
             if let Some(entry) = self.book.entries.last() {
                 let amount = self.book.money(cents(entry.amt));
                 let name = self.book.category(&entry.cat).display();
+                let limit = self.book.ledger.caps.get(&entry.cat);
+                let warning = limit.is_some_and(|v| {
+                    self.book.cap_used(entry.date, &entry.cat) * 5 >= *v as Money * 4
+                }) || total(self.book.in_month(entry.date)) * 5
+                    >= self.book.budget_for(entry.date) * 4;
                 let detail = match entry.added() {
                     Some(at) => format!("{name}  ·  {}", at.format("%H:%M:%S")),
                     None => name.to_owned(),
                 };
                 if ui
                     .notice(
-                        crate::i18n::tr("Expense added"),
+                        crate::i18n::tr(if warning {
+                            "Budget alert · 80% or more used"
+                        } else {
+                            "Expense added"
+                        }),
                         &detail,
                         Some(&amount),
                         false,
@@ -436,13 +466,15 @@ impl App {
         self.date = None;
         self.limit = 60
     }
-    fn change(&mut self, e: &Env, a: &Obj, mut b: Book) -> Result {
+    pub(crate) fn change(&mut self, e: &Env, a: &Obj, mut b: Book) -> Result {
         b.ts = now();
         let text = serde_json::to_string(&b)?;
         replace(&profile(&self.dir, &self.id), &self.raw, &text)
             .map_err(|_| "Save failed. Previous records kept.")?;
+        crate::tools::snapshot(&profile(&self.dir, &self.id), &self.raw);
         self.book = b;
         self.raw = text;
+        crate::device::refresh(e, a, self);
         if !self.id.is_empty() {
             self.status(e, a, "Pending", "Saved on this phone. Waiting for Drive.")?;
             self.schedule(e, a, 750)?
@@ -522,7 +554,35 @@ impl App {
         let mut keep = true;
         let mut apply = matches!(act, Pick(_) | Budget | Restore | Filter(_) | Skip);
         match act {
+            Plan(op) => {
+                if self.pending.is_some()
+                    && matches!(
+                        op,
+                        crate::planner::Op::ConfirmBackup
+                            | crate::planner::Op::Csv(_)
+                            | crate::planner::Op::Encrypted(_)
+                            | crate::planner::Op::Scan
+                    )
+                {
+                    return e.toast(a, "Please wait for the current task.");
+                }
+                keep = !matches!(op, crate::planner::Op::Go(_));
+                self.plan_action(e, a, op)?;
+            }
             Back => match self.page {
+                Page::Main if self.tab == 3 && self.plan.panel != crate::planner::Panel::Home => {
+                    use crate::planner::Panel::*;
+                    if matches!(self.plan.panel, Details | Smart) {
+                        self.tab = 0
+                    } else {
+                        self.go(if self.plan.panel == Import {
+                            Reports
+                        } else {
+                            Home
+                        });
+                        keep = false;
+                    }
+                }
                 Page::Main if self.tab == 0 => return e.v(a, "finish", "()V", &[]),
                 Page::Main => self.tab = 0,
                 Page::Welcome => return self.act(e, a, Skip),
@@ -572,6 +632,9 @@ impl App {
                     self.filters()
                 }
                 self.tab = i;
+                if i == 3 {
+                    self.go(crate::planner::Panel::Home)
+                }
                 self.page = Page::Main;
                 keep = false
             }
@@ -747,6 +810,10 @@ impl App {
                 let added_at = local_time(e, &device_zone(e)?, now() as i64)?;
                 let mut b = self.book.clone();
                 b.entries.push(Entry {
+                    details: crate::finance::Details {
+                        wallet: self.plan.wallet,
+                        ..self.plan.meta.clone()
+                    },
                     added_at: Some(added_at),
                     legacy_added_at: None,
                     id: unique('e'),
@@ -756,6 +823,8 @@ impl App {
                     note: Some(self.note.trim().into()),
                 });
                 self.change(e, a, b)?;
+                self.attach_saved(e, a);
+                self.plan.meta = Default::default();
                 self.period = month(self.day);
                 self.amount.clear();
                 self.note.clear();
@@ -768,6 +837,7 @@ impl App {
                 let mut b = self.book.clone();
                 if let Some(i) = b.entries.iter().position(|r| r.id == id) {
                     let r = b.entries.remove(i);
+                    b.ledger.bin.push(r.clone());
                     self.change(e, a, b)?;
                     self.undo = Some((i, r));
                     e.toast(a, "Expense deleted")?
@@ -776,6 +846,7 @@ impl App {
             Undo => {
                 if let Some((i, r)) = self.undo.clone() {
                     let mut b = self.book.clone();
+                    b.ledger.bin.retain(|x| x.id != r.id);
                     b.entries.insert(i.min(b.entries.len()), r);
                     self.change(e, a, b)?;
                     self.undo = None
@@ -805,7 +876,15 @@ impl App {
                 e.toast(a, "Category created")?
             }
             Remove(id) => {
-                if self.book.entries.iter().any(|x| x.cat == id) {
+                if self
+                    .book
+                    .entries
+                    .iter()
+                    .chain(&self.book.ledger.bin)
+                    .any(|x| x.cat == id)
+                    || self.book.ledger.rules.iter().any(|r| r.cat == id)
+                    || self.book.ledger.caps.contains_key(&id)
+                {
                     return e.toast(a, "This category still has expenses.");
                 }
                 let mut b = self.book.clone();
@@ -971,6 +1050,7 @@ impl App {
                 if let Some(b) = self.restore.clone() {
                     self.change(e, a, b)?;
                     self.selected = self.book.first();
+                    self.reset_plan();
                     self.filters();
                     self.undo = None;
                     self.restore = None;
@@ -1050,7 +1130,50 @@ impl App {
     fn notification<'l>(&mut self, e: &Env<'l>, a: &Obj<'l>, i: &Obj) -> Result {
         if !i.is_null() && self.page == Page::Main {
             let action = e.obj(i, "getAction", "()Ljava/lang/String;", &[])?;
-            if !action.is_null() && e.string(action)? == "app.myexpenses.UPDATES" {
+            let name = if action.is_null() {
+                String::new()
+            } else {
+                e.string(action)?
+            };
+            if matches!(
+                name.as_str(),
+                "app.myexpenses.ADD" | "app.myexpenses.INCOME" | "app.myexpenses.BILLS"
+            ) {
+                self.capture(e, a)?;
+                match name.as_str() {
+                    "app.myexpenses.ADD" => {
+                        self.tab = 0;
+                        self.day = today(e)?;
+                    }
+                    "app.myexpenses.INCOME" => self.go(crate::planner::Panel::Income),
+                    _ => self.go(crate::planner::Panel::Bills),
+                }
+                return self.draw(e, a, false, true);
+            }
+            if name == "android.intent.action.SEND" {
+                self.capture(e, a)?;
+                let text = e.obj(
+                    i,
+                    "getStringExtra",
+                    "(Ljava/lang/String;)Ljava/lang/String;",
+                    &[(&e.js("android.intent.extra.TEXT")?).into()],
+                )?;
+                if !text.is_null() {
+                    self.go(crate::planner::Panel::Smart);
+                    self.plan.fields[0] = e.string(text)?.chars().take(2048).collect();
+                    return self.draw(e, a, false, true);
+                }
+                let u = e.obj(
+                    i,
+                    "getParcelableExtra",
+                    "(Ljava/lang/String;)Landroid/os/Parcelable;",
+                    &[(&e.js("android.intent.extra.STREAM")?).into()],
+                )?;
+                if !u.is_null() && e.text(&u)?.starts_with("content://") {
+                    return self.scan(e, a, &u);
+                }
+            }
+            if name == "app.myexpenses.UPDATES" {
                 self.updates.automatic = false;
                 self.updates.start(e, a, true)?;
                 self.capture(e, a)?;
@@ -1131,7 +1254,11 @@ impl App {
             return Ok(());
         }
         self.capture(e, a)?;
-        if !self.amount.is_empty() || !self.note.is_empty() || !self.query.is_empty() {
+        if self.tab == 3
+            || !self.amount.is_empty()
+            || !self.note.is_empty()
+            || !self.query.is_empty()
+        {
             return Ok(());
         }
         let focus = e.obj(a, "getCurrentFocus", "()Landroid/view/View;", &[])?;
@@ -1213,7 +1340,7 @@ impl App {
         self.status(e, a, "Syncing…", "Checking Google Drive…")?;
         e.authorize(a, &self.account)
     }
-    fn job(
+    pub(crate) fn job(
         &mut self,
         e: &Env,
         a: &Obj,
@@ -1303,6 +1430,9 @@ impl App {
         })
     }
     fn result<'l>(&mut self, e: &Env<'l>, a: &Obj<'l>, req: i32, code: i32, i: &Obj) -> Result {
+        if (81..=89).contains(&req) {
+            return self.external_result(e, a, req, code, i);
+        }
         if code != -1 || i.is_null() {
             if req == 2 {
                 self.export = None
@@ -1464,6 +1594,7 @@ impl App {
     }
     fn download(&mut self, e: &Env, a: &Obj, s: &Snapshot) -> Result {
         replace(&profile(&self.dir, &s.owner), &s.local, &s.remote)?;
+        crate::tools::snapshot(&profile(&self.dir, &s.owner), &s.local);
         self.mark(e, a, &s.owner, &s.remote, None)?;
         self.restart(e, a)
     }
@@ -1541,6 +1672,10 @@ impl App {
                 self.capture(e, a)?;
                 if !self.amount.is_empty()
                     || !self.note.is_empty()
+                    || !self.plan.attached.is_empty()
+                    || (self.tab == 3
+                        && self.page == Page::Main
+                        && self.plan.panel != crate::planner::Panel::Home)
                     || !matches!(self.page, Page::Main | Page::Backup)
                 {
                     return Err(
@@ -1594,6 +1729,20 @@ impl App {
                     return self.compare(e, a, owner, remote, token)
                 }
                 Done::Uploaded(s, f) => return self.success(e, a, &s, Some(&f)),
+                Done::Csv(rows) => {
+                    self.capture(e, a)?;
+                    self.go(crate::planner::Panel::Import);
+                    self.plan.pending = rows;
+                    self.page = Page::Main;
+                    self.draw(e, a, false, true)?;
+                }
+                Done::Scan(text) => {
+                    self.capture(e, a)?;
+                    self.go(crate::planner::Panel::Smart);
+                    self.plan.fields[0] = crate::tools::receipt_text(&text);
+                    self.page = Page::Main;
+                    self.draw(e, a, false, true)?;
+                }
                 Done::Saved => e.toast(a, "File saved")?,
                 Done::Imported(b) => {
                     self.capture(e, a)?;
@@ -1650,7 +1799,21 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
             };
             if matches!(event, Event::Create) {
                 let mut app = App::new(&e, &a)?;
-                app.present(&e, &a, false, Motion::Launch)?;
+                app.locked = app.plan.pin;
+                if app.locked {
+                    crate::device::secure(&e, &a, true)?;
+                    crate::device::conceal(&e, &a, true)?;
+                }
+                app.present(
+                    &e,
+                    &a,
+                    false,
+                    if app.locked {
+                        Motion::Still
+                    } else {
+                        Motion::Launch
+                    },
+                )?;
                 let intent = e.obj(&a, "getIntent", "()Landroid/content/Intent;", &[])?;
                 app.notification(&e, &a, &intent)?;
                 *slot = Some(app);
@@ -1660,6 +1823,9 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                 return Ok(());
             };
             if !e.same(&a, s.activity.as_obj()) {
+                return Ok(());
+            }
+            if s.locked && matches!(event, Event::Click(_) | Event::Back) {
                 return Ok(());
             }
             match event {
@@ -1680,6 +1846,10 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                     Ok(())
                 }
                 Event::Stop => {
+                    if s.plan.pin {
+                        s.locked = true;
+                        crate::device::conceal(&e, &a, true)?;
+                    }
                     s.reopen = s.leaving;
                     Ok(())
                 }
@@ -1689,6 +1859,10 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                     s.audience.pause(&e, &a)
                 }
                 Event::Resume => {
+                    if s.locked && !s.prompting {
+                        s.auth_cb = crate::device::prompt(&e, &a)?;
+                        s.prompting = true;
+                    }
                     s.leaving = false;
                     if std::mem::take(&mut s.reopen) && s.page == Page::Main {
                         s.updates.new_opening();
@@ -1707,6 +1881,22 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                     }
                     s.start_updates(&e, &a);
                     s.today = today(&e)?;
+                    if s.page == Page::Main
+                        && !s.book.ledger.rules.is_empty()
+                        && s.book
+                            .ledger
+                            .rules
+                            .iter()
+                            .any(|r| r.automatic() && r.next <= s.today)
+                    {
+                        s.capture(&e, &a)?;
+                        let mut next = s.book.clone();
+                        if next.catch_up(instant(&e)?) > 0 {
+                            s.change(&e, &a, next)?;
+                            s.draw(&e, &a, true, false)?;
+                        }
+                    }
+                    crate::device::refresh(&e, &a, s);
                     if !s.id.is_empty() && !s.busy && s.page != Page::SignOut {
                         s.schedule(&e, &a, 850)?
                     }
@@ -1797,6 +1987,15 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                         }
                     }
                     Ok(())
+                }
+                Event::Result(89, c, _) if s.prompting && s.auth_cb.is_none() => {
+                    s.prompting = false;
+                    if c == -1 {
+                        s.locked = false;
+                        crate::device::conceal(&e, &a, false)
+                    } else {
+                        e.v(&a, "finish", "()V", &[])
+                    }
                 }
                 Event::Result(n, c, i) => s.result(&e, &a, n, c, &i),
                 Event::Run => {
@@ -1934,4 +2133,25 @@ pub extern "system" fn Java_app_myexpenses_MainActivity_onTouch<'l>(
         e.clear();
         0
     }
+}
+
+pub(crate) fn authenticated(e: &Env, cb: &Obj, ok: bool) {
+    APP.with(|cell| {
+        let Ok(mut slot) = cell.try_borrow_mut() else {
+            return;
+        };
+        let Some(s) = slot.as_mut() else { return };
+        if !s.auth_cb.as_ref().is_some_and(|c| e.same(c.as_obj(), cb)) {
+            return;
+        }
+        s.auth_cb = None;
+        s.prompting = false;
+        let a = s.activity.as_obj();
+        if ok && s.foreground {
+            s.locked = false;
+            let _ = crate::device::conceal(e, a, false);
+        } else {
+            let _ = e.v(a, "finish", "()V", &[]);
+        }
+    });
 }

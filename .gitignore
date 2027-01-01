@@ -28,6 +28,16 @@
 !/android/src/i18n.rs
 !/android/src/strings.tsv
 !/android/src/model.rs
+!/android/src/finance.rs
+!/android/src/planner.rs
+!/android/src/device.rs
+!/android/src/tools.rs
+!/android/res/layout/
+!/android/res/layout/balance.xml
+!/android/res/xml/balance_widget.xml
+!/android/res/xml/shortcuts.xml
+!/android/res/values/
+!/android/res/values/names.xml
 !/android/src/currency.rs
 !/android/src/picker.rs
 !/android/src/paint.rs

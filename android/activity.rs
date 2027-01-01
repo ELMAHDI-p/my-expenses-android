@@ -37,19 +37,22 @@ impl Pool {
     }
 }
 fn main() -> std::io::Result<()> {
-    generate(false)?;
-    generate(true)
+    for kind in 0..6 {generate(kind)?;}
+    Ok(())
 }
-fn generate(job: bool) -> std::io::Result<()> {
+fn generate(kind: i32) -> std::io::Result<()> {
     let mut p = Pool::default();
-    let (name, base) = if job {
-        ("UpdateJob", "android/app/job/JobService")
-    } else {
-        ("MainActivity", "android/app/Activity")
+    let (name, base) = match kind {
+        1=>("UpdateJob","android/app/job/JobService"),
+        2=>("BalanceWidget","android/appwidget/AppWidgetProvider"),
+        3=>("ExpenseTile","android/service/quicksettings/TileService"),
+        4=>("Unlock","android/hardware/biometrics/BiometricPrompt$AuthenticationCallback"),
+        5=>("BillAlarm","android/content/BroadcastReceiver"),
+        _=>("MainActivity","android/app/Activity"),
     };
     let this = p.class(&format!("app/myexpenses/{name}"));
     let parent = p.class(base);
-    let interfaces = if job {
+    let interfaces = if kind>=2 {vec![]} else if kind==1 {
         vec![p.class("java/lang/Runnable")]
     } else {
         vec![
@@ -96,7 +99,16 @@ fn generate(job: bool) -> std::io::Result<()> {
     let init = p.text("<init>");
     let [h, l] = p.method(parent, init, void).to_be_bytes();
     add(1, init, void, 1, &[0x2a, 0xb7, h, l, 0xb1]);
-    if job {
+    if kind==2{
+        add(0x101,p.text("onUpdate"),p.text("(Landroid/content/Context;Landroid/appwidget/AppWidgetManager;[I)V"),4,&[]);
+    }else if kind==3{
+        add(0x101,p.text("onClick"),void,1,&[]);
+    }else if kind==4{
+        add(0x101,p.text("onAuthenticationSucceeded"),p.text("(Landroid/hardware/biometrics/BiometricPrompt$AuthenticationResult;)V"),2,&[]);
+        add(0x101,p.text("onAuthenticationError"),p.text("(ILjava/lang/CharSequence;)V"),3,&[]);
+    }else if kind==5{
+        add(0x101,p.text("onReceive"),p.text("(Landroid/content/Context;Landroid/content/Intent;)V"),3,&[]);
+    }else if kind==1 {
         add(0x101, p.text("run"), void, 0, &[]);
         let params = p.text("(Landroid/app/job/JobParameters;)Z");
         for method in ["onStartJob", "onStopJob"] {

@@ -1,6 +1,6 @@
 [package]
 name = "expenses"
-version = "2.8.1"
+version = "3.0.0"
 edition = "2021"
 
 [lib]
@@ -16,6 +16,10 @@ rustybuzz = "0.20"
 jni = "0.21.1"
 krilla = { version = "0.8.2", default-features = false, features = ["simple-text"] }
 unicode-bidi = { version = "0.3.18", default-features = false, features = ["hardcoded-data", "std"] }
+csv = "1.4.0"
+aes-gcm = "0.10.3"
+pbkdf2 = "0.12.2"
+getrandom = "0.2.16"
 
 [profile.release]
 strip = true
