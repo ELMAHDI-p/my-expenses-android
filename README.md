@@ -2,7 +2,7 @@
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Public releases](https://github.com/ELMAHDI-p/my-expenses-android/releases) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v3.0.0/My-Expenses-3.0.0.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v3.0.0) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
