@@ -72,6 +72,8 @@ pub fn context(s: &App) -> Option<&'static Article> {
             Panel::Versions => &VERSIONS,
         },
         Page::Budget | Page::Currency => &BUDGET,
+        Page::Expense | Page::ExpenseCategory | Page::ExpenseWallet => &EDIT_EXPENSE,
+        Page::Dates if s.expense_edit.is_some() => &EDIT_EXPENSE,
         Page::Dates => &EXPENSE,
         Page::Filter => &HISTORY,
         Page::Color | Page::Symbols => &CATEGORIES,

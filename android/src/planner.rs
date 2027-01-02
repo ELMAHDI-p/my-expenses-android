@@ -676,7 +676,7 @@ impl Ui<'_, '_> {
                 }
                 let bar = self.row(&c)?;
                 for screen in [Income, Transfer] {
-                    self.button(
+                    let action = self.button(
                         &bar,
                         if screen == Income {
                             tr("Add income")
@@ -689,6 +689,21 @@ impl Ui<'_, '_> {
                         WHITE,
                         14,
                     )?;
+                    self.icon(
+                        &action,
+                        if screen == Income {
+                            art::INCOME
+                        } else {
+                            art::TRANSFER
+                        },
+                        WHITE,
+                        18,
+                        self.width < 365,
+                    )?;
+                    self.pad(&action, 12, 8)?;
+                    if entering {
+                        self.rise(&action, 8, if screen == Income { 60 } else { 100 }, 250)?;
+                    }
                 }
                 let card = self.card(p, self.card)?;
                 if entering {
@@ -728,25 +743,25 @@ impl Ui<'_, '_> {
                     (
                         "Money",
                         [
-                            (Wallets, art::NOTE_ICON),
-                            (Limits, art::STATS),
-                            (Savings, art::CHECK),
-                            (Debts, art::PEN),
+                            (Wallets, art::WALLET),
+                            (Limits, art::GAUGE),
+                            (Savings, art::TARGET),
+                            (Debts, art::DEBTS),
                         ],
                     ),
                     (
                         "Planning",
                         [
-                            (Bills, art::TIME),
+                            (Bills, art::BILLS),
                             (Calendar, art::CAL),
-                            (Insights, art::STATS),
-                            (Reports, art::NOTE_ICON),
+                            (Insights, art::INSIGHTS),
+                            (Reports, art::REPORTS),
                         ],
                     ),
                     (
                         "Manage",
                         [
-                            (Smart, art::ADD),
+                            (Smart, art::SMART),
                             (Trash, art::BIN),
                             (Versions, art::CLOCK),
                             (Settings, art::SETTINGS),

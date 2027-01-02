@@ -157,7 +157,7 @@ pub fn local_instant(ms: i64, offset_ms: i32) -> Option<AddedAt> {
     Some(DateTime::<Utc>::from_timestamp_millis(ms)?.with_timezone(&offset))
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Entry {
     #[serde(default, skip_serializing_if = "crate::finance::Details::empty")]
     pub details: crate::finance::Details,

@@ -404,32 +404,24 @@ impl<'e, 'l> Ui<'e, 'l> {
                 .into()],
         )?;
         self.int(&v, "setHintTextColor", argb(self.dim))?;
-        self.style(
-            &v,
-            if id == AMOUNT { 29 } else { 16 },
-            self.ink,
-            id == AMOUNT,
-        )?;
-        self.shape(
-            &v,
-            self.bg,
-            14,
-            if id == AMOUNT { None } else { Some(self.line) },
-        )?;
-        if id == NOTE || id == QUERY {
-            self.icon(
-                &v,
-                if id == NOTE {
-                    crate::art::NOTE_ICON
-                } else {
-                    crate::art::SEARCH
-                },
-                self.dim,
-                18,
-                false,
-            )?;
+        let price = matches!(id, AMOUNT | crate::editor::PRICE);
+        self.style(&v, if price { 29 } else { 16 }, self.ink, price)?;
+        if id == crate::editor::PRICE {
+            self.e
+                .v(&v, "setSelectAllOnFocus", "(Z)V", &[true.into()])?;
         }
-        self.pad(&v, 13, if id == AMOUNT { 8 } else { 12 })?;
+        self.shape(&v, self.bg, 14, if price { None } else { Some(self.line) })?;
+        let icon = match id {
+            NOTE | crate::editor::MEMO => Some(crate::art::NOTE_ICON),
+            QUERY => Some(crate::art::SEARCH),
+            crate::editor::TAGS => Some(crate::art::TAG),
+            crate::editor::SUB => Some(crate::art::BRANCH),
+            _ => None,
+        };
+        if let Some(icon) = icon {
+            self.icon(&v, icon, self.dim, 18, false)?;
+        }
+        self.pad(&v, 13, if price { 8 } else { 12 })?;
         set_text(self.e, &v, value)?;
         self.place(p, &v, w, WRAP, 2)
     }

@@ -1,16 +1,24 @@
-# My Expenses 3.0.2 for Android
+# My Expenses 3.0.3 for Android
 
 My Expenses tracks purchases and monthly budgets in the currency you choose. Use it offline or connect a Google account for private Google Drive backups.
 
-[Download the Android APK](https://github.com/ELMAHDI-p/my-expenses-android/releases/download/v3.0.2/My-Expenses-3.0.2.apk) · [Release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases/tag/v3.0.2) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
+[Published APKs and release notes](https://github.com/ELMAHDI-p/my-expenses-android/releases) · [Privacy policy](https://my-expenses-android.pages.dev/privacy)
 
 ## Install or update
 
-The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 3.0.2 uses version code 20.
+The APK supports Android 7.0 or later. Open it on your phone and follow the Android installation prompts. Version 3.0.3 uses version code 21.
 
-Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2, 2.6.3, 2.7.0, 2.8.0, 2.8.1, 3.0.0 or 3.0.1 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
+Save a JSON backup before updating. Install the APK over version 1.2, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6.1, 2.6.2, 2.6.3, 2.7.0, 2.8.0, 2.8.1, 3.0.0, 3.0.1 or 3.0.2 without uninstalling it. This update uses the same package name and Android debug signing certificate as the 1.2 release. Android normally prevents installing an older version over a newer one. Uninstalling clears the local profiles.
 
 The app opens the existing expenses.json in Android private storage. Offline data and each Google account have separate directories. It reads the same profile identifiers, sync baselines, first-launch choice and theme preferences as 1.2. It leaves the original JSON bytes untouched until you save or restore records.
+
+## Edit a saved expense
+
+Tap the pencil on the **Expense added** confirmation, or tap a purchase in the daily list or **History**. Change the amount, date, category, note, subcategory, tags or wallet. The wallet selector appears when you have more than one wallet. Tap **Save changes** to update the original purchase. **Cancel** or Back leaves it untouched.
+
+The purchase keeps its original entry time and any linked receipt. Moving it to a different day or category updates the totals. Look under the new date or clear your History filters if the purchase leaves your current view. Changing a converted amount removes the previous conversion calculation.
+
+The editor, confirmation and expanded days in History use short transitions that follow Android’s animation setting. Plan has distinct icons for wallets, limits, goals, bills and other tools.
 
 ## In-app help
 
@@ -137,6 +145,7 @@ All application code is Rust. The Android SDK provides the Activity, native view
 | src/screens.rs, src/view.rs, src/paint.rs | Android screens, accessibility, themes and drawing |
 | src/guide.rs, src/guide_topics.rs | Searchable help, screen-specific instructions and translated steps |
 | src/modal.rs, src/appearance.rs | Shared windows, blur, sync feedback and theme choices |
+| src/editor.rs | Editing a saved purchase, validating changes and keeping the original receipt link |
 | src/feedback.rs | Expense and report confirmations, quick amounts and export controls |
 | src/chart.rs | Trend drawing, touch selection and value labels |
 | src/art.rs, src/motion.rs, src/launch.rs | Vector illustrations, icons and native Android property animations |

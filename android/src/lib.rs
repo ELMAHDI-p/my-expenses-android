@@ -8,6 +8,7 @@ mod currency;
 mod device;
 mod download;
 mod drive;
+mod editor;
 mod excel;
 mod feedback;
 mod finance;

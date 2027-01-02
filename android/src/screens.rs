@@ -293,6 +293,7 @@ impl<'e, 'l> Ui<'e, 'l> {
                 3 => self.planner(p, s)?,
                 _ => self.history(p, s)?,
             },
+            Expense | ExpenseCategory | ExpenseWallet => self.expense_editor(p, s)?,
             Dates => {
                 let c = self.col(p, FILL)?;
                 self.month_control(&c, s.picker)?;
@@ -834,7 +835,11 @@ impl<'e, 'l> Ui<'e, 'l> {
                     }
                     let d = m.with_day(n - offset).unwrap();
                     let t = days_spent[d.day0() as usize];
-                    let on = if hist { s.date == Some(d) } else { s.day == d };
+                    let on = if hist {
+                        s.date == Some(d)
+                    } else {
+                        s.picked_day() == d
+                    };
                     let v = self.button(
                         &r,
                         &d.day().to_string(),
@@ -1155,9 +1160,34 @@ impl<'e, 'l> Ui<'e, 'l> {
         self.e.frame(|| {
             let cat = s.book.category(&x.cat);
             let r = self.row(p)?;
+            self.pad(&r, 0, 5)?;
+            self.shape(&r, self.card, 14, None)?;
+            self.action(&r, Action::EditExpense(x.id.clone()))?;
             self.category_badge(&r, cat)?;
             let col = self.col(&r, FLEX)?;
-            self.label(&col, cat.display(), 15, self.ink, true, FILL)?;
+            let price = s.book.money(x.value());
+            let compact = self.width < 370 || price.chars().count() > 10 || cat.symbols.len() > 1;
+            let heading = if compact {
+                self.col(&col, FILL)?
+            } else {
+                self.row(&col)?
+            };
+            self.label(
+                &heading,
+                cat.display(),
+                15,
+                self.ink,
+                true,
+                if compact { FILL } else { FLEX },
+            )?;
+            let value = self.label(
+                &heading,
+                &price,
+                15,
+                self.ink,
+                true,
+                if compact { FILL } else { WRAP },
+            )?;
             if let Some(added) = x.added() {
                 let text = crate::i18n::entry_stamp(x.date, added);
                 let stamp = self.label(&col, &text, 12, self.dim, false, FILL)?;
@@ -1196,9 +1226,24 @@ impl<'e, 'l> Ui<'e, 'l> {
             if !x.note().is_empty() {
                 self.label(&col, x.note(), 13, self.dim, false, FILL)?;
             }
-            self.label(&r, &s.book.money(x.value()), 15, self.ink, true, WRAP)?;
+            let edit = self.edit_button(
+                &r,
+                &x.id,
+                &crate::i18n::phrase("Edit {} expense", &[&cat.display()]),
+            )?;
+            if let Motion::Updated(i) = self.motion {
+                if s.book.entries.get(i).is_some_and(|entry| entry.id == x.id) {
+                    self.tween(&edit, "rotation", &[-18., 7., 0.], 120, 365)?;
+                    for axis in ["scaleX", "scaleY"] {
+                        self.tween(&value, axis, &[0.88, 1.06, 1.], 135, 320)?;
+                    }
+                    self.tween(&r, "alpha", &[0.45, 1.], 100, 280)?;
+                }
+            }
             let v = self.button(&r, "", Delete(x.id.clone()), 43, self.card, self.dim, 14)?;
             self.icon(&v, art::BIN, self.dim, 18, true)?;
+            self.pad(&v, 0, 13)?;
+            self.int(&v, "setCompoundDrawablePadding", 0)?;
             self.desc(
                 &v,
                 &crate::i18n::phrase("Delete {} expense", &[&cat.display()]),
@@ -1456,12 +1501,21 @@ impl<'e, 'l> Ui<'e, 'l> {
             if closed {
                 continue;
             }
-            for x in items {
+            for (i, x) in items.into_iter().enumerate() {
                 if shown == s.limit {
                     self.btn(&c, crate::i18n::tr("Show more"), Next, FILL, false)?;
                     return Ok(());
                 }
-                self.item(&c, s, x)?;
+                if self.motion == Motion::Unfold(d) && i < 7 {
+                    self.e.frame(|| {
+                        let slot = self.col(&c, FILL)?;
+                        self.item(&slot, s, x)?;
+                        self.rise(&slot, 8, i as i64 * 20, 210)?;
+                        self.tween(&slot, "alpha", &[0.15, 1.], i as i64 * 20, 180)
+                    })?;
+                } else {
+                    self.item(&c, s, x)?;
+                }
                 shown += 1
             }
         }

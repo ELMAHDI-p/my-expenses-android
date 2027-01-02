@@ -11,6 +11,8 @@ pub enum Motion {
     Month(i32),
     Chart,
     Saved,
+    Updated(usize),
+    Unfold(crate::model::Day),
     Reveal,
 }
 impl Motion {

@@ -2,7 +2,10 @@
 use crate::{art, guide::Article};
 pub static GROUPS: &[(&str, &[&Article])] = &[
     ("Getting started", &[&FIRST, &BUDGET, &LANGUAGE]),
-    ("Track spending", &[&EXPENSE, &DETAILS, &CATEGORIES, &SMART]),
+    (
+        "Track spending",
+        &[&EXPENSE, &EDIT_EXPENSE, &DETAILS, &CATEGORIES, &SMART],
+    ),
     (
         "Review and export",
         &[&DASHBOARD, &HISTORY, &EXPORT, &REPORTS, &IMPORT],
@@ -126,6 +129,31 @@ pub static EXPENSE: Article = Article {
     ],
 };
 
+pub static EDIT_EXPENSE: Article = Article {
+    title: "Edit expense",
+    icon: art::PEN,
+    steps: &[
+        [
+            "Tap the pencil on the confirmation after saving, or tap a purchase in the daily list or History.",
+            "Touchez le crayon sur la confirmation ou touchez un achat dans la liste du jour ou dans l’historique.",
+            "اضغط على القلم في رسالة الحفظ أو على المصروف في قائمة اليوم أو السجل.",
+            "ضغط على الستيلو فاش كيتسجّل المصروف، ولا على المصروف فلائحة النهار ولا فالسجل.",
+        ],
+        [
+            "Correct the amount or note. Tap the category, date or wallet to change it. You can also edit the subcategory and tags.",
+            "Corrigez le montant ou la note. Touchez la catégorie, la date ou le portefeuille pour les modifier. Vous pouvez aussi changer la sous-catégorie et les étiquettes.",
+            "صحّح المبلغ أو الملاحظة. اضغط على الفئة أو التاريخ أو المحفظة لتغييرها. يمكنك أيضًا تعديل الفئة الفرعية والوسوم.",
+            "صوّب المبلغ ولا الملاحظة. ضغط على الصنف ولا النهار ولا الجزدان باش تبدّلهم. تقدر تبدّل حتى الصنف الفرعي والوسوم.",
+        ],
+        [
+            "Save changes updates the same purchase and keeps the original time and receipt. If you change the date, look under the new day. Cancel discards changes.",
+            "Enregistrer conserve l’heure de saisie et le reçu. Si vous changez la date, cherchez l’achat au nouveau jour. Annuler abandonne les modifications.",
+            "يحفظ زر حفظ التغييرات وقت التسجيل الأصلي والإيصال. إذا غيّرت التاريخ فابحث عن المصروف في اليوم الجديد. اضغط على إلغاء لتجاهل التغييرات.",
+            "سجّل التغييرات باش يبقى نفس المصروف بنفس الوقت والوصل. إلا بدّلتي النهار، قلّب عليه فالنهار الجديد. إلغاء كيخلّي كلشي كيف كان.",
+        ],
+    ],
+};
+
 pub static DETAILS: Article = Article {
     title: "Expense details",
     icon: art::NOTE_ICON,
@@ -184,7 +212,7 @@ pub static CATEGORIES: Article = Article {
 
 pub static SMART: Article = Article {
     title: "Smart entry",
-    icon: art::ADD,
+    icon: art::SMART,
     steps: &[
         [
             "Open Smart entry in Plan or below a new expense. Paste text such as “Taxi 25 MAD”, dictate it or scan a receipt photo.",
@@ -248,10 +276,10 @@ pub static HISTORY: Article = Article {
             "قلّب بالملاحظة ولا الصنف ولا الوقت بحال 09:15. بدّل الترتيب ولا ضغط على التاريخ باش تطوي النهار. حيّد الفيلترات باش تشوف الشهر كامل.",
         ],
         [
-            "To correct a purchase, tap the bin beside it and add it again. Undo last deletion brings it back.",
-            "Pour corriger un achat, supprimez-le avec la corbeille et saisissez-le à nouveau. Annuler la suppression le rétablit.",
-            "لتصحيح شراء محفوظ، احذفه برمز السلة ثم أعد إدخاله. يمكنك التراجع عن آخر حذف.",
-            "باش تصوّب مصروف تسجّل، مسحو بالسلة وعاود دخّلو. تقدر ترجع آخر حاجة مسحتي.",
+            "Tap a purchase or its pencil to edit it. The bin deletes it. Undo last deletion brings it back.",
+            "Touchez un achat ou son crayon pour le modifier. La corbeille le supprime. Annuler la suppression le rétablit.",
+            "اضغط على المصروف أو القلم لتعديله. تحذفه السلة ويمكنك التراجع عن آخر حذف.",
+            "ضغط على المصروف ولا الستيلو باش تصوّبو. السلة كتمسحو وتقدر ترجع آخر مصروف مسحتي.",
         ],
     ],
 };
@@ -277,7 +305,7 @@ pub static EXPORT: Article = Article {
 
 pub static REPORTS: Article = Article {
     title: "Reports",
-    icon: art::SEARCH,
+    icon: art::REPORTS,
     steps: &[
         [
             "In Plan, open Reports. Enter dates as YYYY-MM-DD. Add a keyword, tag, amount range or wallet, then tap Search.",
@@ -358,7 +386,7 @@ pub static PLAN: Article = Article {
 
 pub static WALLETS: Article = Article {
     title: "Wallets",
-    icon: art::NOTE_ICON,
+    icon: art::WALLET,
     steps: &[
         [
             "In Plan, open Wallets. Choose Cash to set its starting balance or New wallet to name another account.",
@@ -382,7 +410,7 @@ pub static WALLETS: Article = Article {
 };
 pub static INCOME: Article = Article {
     title: "Add income",
-    icon: art::ADD,
+    icon: art::INCOME,
     steps: &[
         [
             "In Plan, tap Add income. Enter the source, amount and date.",
@@ -401,7 +429,7 @@ pub static INCOME: Article = Article {
 
 pub static TRANSFER: Article = Article {
     title: "Transfer",
-    icon: art::STATS,
+    icon: art::TRANSFER,
     steps: &[
         [
             "Create a second wallet first. Open Transfer in Plan and enter the amount and date.",
@@ -420,7 +448,7 @@ pub static TRANSFER: Article = Article {
 
 pub static LIMITS: Article = Article {
     title: "Envelopes",
-    icon: art::STATS,
+    icon: art::GAUGE,
     steps: &[
         [
             "Open Envelopes in Plan, enter a monthly limit and select the category. Tap Save. Save zero to remove that limit.",
@@ -439,7 +467,7 @@ pub static LIMITS: Article = Article {
 
 pub static GOALS: Article = Article {
     title: "Goals",
-    icon: art::CHECK,
+    icon: art::TARGET,
     steps: &[
         [
             "Open Goals in Plan. Pick a goal type, give it a name and enter your target, current savings and date. Daret also lets you list participants.",
@@ -458,7 +486,7 @@ pub static GOALS: Article = Article {
 
 pub static DEBTS: Article = Article {
     title: "Debts",
-    icon: art::PEN,
+    icon: art::DEBTS,
     steps: &[
         [
             "Open Debts in Plan. Choose Borrowed if you received money or Lent if you gave it. Enter the person, amount, date and wallet, then save.",
@@ -477,7 +505,7 @@ pub static DEBTS: Article = Article {
 
 pub static BILLS: Article = Article {
     title: "Bills & repeats",
-    icon: art::TIME,
+    icon: art::BILLS,
     steps: &[
         [
             "Open Bills & repeats in Plan. Choose a type, enter a name, amount and first date. Set the frequency, wallet and category where shown.",
@@ -520,7 +548,7 @@ pub static CALENDAR: Article = Article {
 };
 pub static INSIGHTS: Article = Article {
     title: "Insights",
-    icon: art::STATS,
+    icon: art::INSIGHTS,
     steps: &[
         [
             "Open Insights in Plan. Use the arrows to compare monthly totals, the annual total and the projection based on daily spending.",

@@ -108,6 +108,9 @@ impl Page {
             Categories => "My categories",
             Color => "Category colour",
             Symbols => "Category symbols",
+            Expense => "Edit expense",
+            ExpenseCategory => "Category",
+            ExpenseWallet => "Wallet",
             Dates => "Expense date",
             Filter => "Filter by category",
             Restore => "Restore backup",
@@ -332,8 +335,15 @@ impl Ui<'_, '_> {
         };
         let nested = matches!(
             s.page,
-            Page::Currency | Page::Restore | Page::Copy | Page::SignOut | Page::Conflict
-        ) || (s.page == Page::Language && s.language_from != Page::Main)
+            Page::Currency
+                | Page::Restore
+                | Page::Copy
+                | Page::SignOut
+                | Page::Conflict
+                | Page::ExpenseCategory
+                | Page::ExpenseWallet
+        ) || (s.page == Page::Dates && s.expense_edit.is_some())
+            || (s.page == Page::Language && s.language_from != Page::Main)
             || (s.page == Page::Planner && s.plan.panel == crate::planner::Panel::Import)
             || (s.page == Page::Guide && (s.guide.index_y.is_some() || s.guide.origin.is_dialog()));
         if first {
@@ -453,7 +463,9 @@ impl Ui<'_, '_> {
         let gutter = if self.width < 350 { 14 } else { 22 };
         // Give tall lists room above and below the window, including the
         // gesture area on edge-to-edge devices. The panel itself scrolls.
-        let gap = if s.page == Page::Planner {
+        let gap = if s.page == Page::Expense && self.height < 680 {
+            20
+        } else if s.page == Page::Planner {
             (self.height / 12).clamp(22, 64)
         } else if matches!(s.page, Page::Currency | Page::Filter) {
             (self.height / 10).clamp(32, 96)

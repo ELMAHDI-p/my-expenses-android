@@ -36,6 +36,9 @@ pub enum Page {
     Color,
     Symbols,
     Dates,
+    Expense,
+    ExpenseCategory,
+    ExpenseWallet,
     Filter,
     Restore,
     SignOut,
@@ -66,6 +69,10 @@ pub enum Action {
     Select(String),
     Plus(i128),
     Add,
+    EditExpense(String),
+    EditCategory(String),
+    EditWallet(usize),
+    SaveExpense,
     Delete(String),
     Undo,
     Create,
@@ -148,6 +155,7 @@ pub struct App {
     pub selected: String,
     pub editing: Category,
     pub draft: Category,
+    pub expense_edit: Option<crate::editor::Draft>,
     pub symbol_group: usize,
     pub amount: String,
     pub note: String,
@@ -278,6 +286,7 @@ impl App {
             raw,
             selected: book.first(),
             draft: Category::draft(book.cats.len()),
+            expense_edit: None,
             book,
             theme,
             language_from: Page::Appearance,
@@ -369,6 +378,7 @@ impl App {
                 self.amount = input(e, a, AMOUNT)?;
                 self.note = input(e, a, NOTE)?
             }
+            Page::Expense => self.expense_draft()?.capture(e, a)?,
             Page::Planner => self.plan.capture(e, a)?,
             Page::Guide if self.guide.article.is_none() => {
                 self.guide.query = input(e, a, crate::guide::SEARCH_FIELD)?;
@@ -429,38 +439,50 @@ impl App {
         };
         self.refresh_plot();
         self.fixed_actions = ui.render(self, scroll)?;
-        if motion == Motion::Saved {
-            if let Some(entry) = self.book.entries.last() {
-                let amount = self.book.money(cents(entry.amt));
-                let name = self.book.category(&entry.cat).display();
-                let limit = self.book.ledger.caps.get(&entry.cat);
-                let warning = limit.is_some_and(|v| {
-                    self.book.cap_used(entry.date, &entry.cat) * 5 >= *v as Money * 4
-                }) || total(self.book.in_month(entry.date)) * 5
+        let saved = match motion {
+            Motion::Saved => self.book.entries.last(),
+            Motion::Updated(index) => self.book.entries.get(index),
+            _ => None,
+        };
+        if let Some(entry) = saved {
+            let amount = self.book.money(cents(entry.amt));
+            let name = self.book.category(&entry.cat).display();
+            let limit = self.book.ledger.caps.get(&entry.cat);
+            let warning = limit
+                .is_some_and(|v| self.book.cap_used(entry.date, &entry.cat) * 5 >= *v as Money * 4)
+                || total(self.book.in_month(entry.date)) * 5
                     >= self.book.budget_for(entry.date) * 4;
+            let (title, detail) = if matches!(motion, Motion::Updated(_)) {
+                let date = crate::i18n::date(
+                    entry.date,
+                    if entry.date.year() == self.today.year() {
+                        "%d %b"
+                    } else {
+                        "%d %b %Y"
+                    },
+                );
+                ("Expense updated", format!("{name}  ·  {date}"))
+            } else {
                 let detail = match entry.added() {
                     Some(at) => format!("{name}  ·  {}", at.format("%H:%M:%S")),
                     None => name.to_owned(),
                 };
-                if ui
-                    .notice(
-                        crate::i18n::tr(if warning {
-                            "Budget alert · 80% or more used"
-                        } else {
-                            "Expense added"
-                        }),
-                        &detail,
-                        Some(&amount),
-                        false,
-                    )
-                    .is_err()
-                {
-                    e.clear();
-                    let _ = e.toast(
-                        a,
-                        &format!("{} · {detail} · {amount}", crate::i18n::tr("Expense added")),
-                    );
-                }
+                (
+                    if warning {
+                        "Budget alert · 80% or more used"
+                    } else {
+                        "Expense added"
+                    },
+                    detail,
+                )
+            };
+            let title = crate::i18n::tr(title);
+            if ui
+                .notice(title, &detail, Some(&amount), false, Some(&entry.id))
+                .is_err()
+            {
+                e.clear();
+                let _ = e.toast(a, &format!("{title} · {detail} · {amount}"));
             }
         }
         if motion == Motion::Launch && self.page == Page::Main {
@@ -518,6 +540,7 @@ impl App {
         if self.page == Page::Dates {
             self.picker = shift(self.picker, n);
         } else {
+            crate::feedback::clear(e, a)?;
             self.period = shift(self.period, n);
             self.point = None;
             // Keep the user's search, category filter and sort order.
@@ -560,6 +583,7 @@ impl App {
             Tab(to) if *to != self.tab => Motion::Tab((*to as i32 - self.tab as i32).signum()),
             Trend(_) | Palette | Sort | SymbolGroup(_) => Motion::Chart,
             Add => Motion::Saved,
+            Fold(Some(day)) if self.folded.contains(day) => Motion::Unfold(*day),
             More | Calendar | Fold(_) | Create | Delete(_) | Next => Motion::Reveal,
             _ => Motion::Still,
         };
@@ -567,6 +591,7 @@ impl App {
         let underlay = self.underlay();
         let mut restore_y = 0;
         let mut keep = true;
+        let mut update = None;
         let mut apply = matches!(act, Pick(_) | Budget | Restore | Filter(_) | Skip);
         match act {
             Help(article) => {
@@ -650,6 +675,12 @@ impl App {
                     return e.toast(a, "Please wait for the current task.");
                 }
                 Page::Owner | Page::Sharing => self.page = Page::Backup,
+                Page::ExpenseCategory | Page::ExpenseWallet => self.page = Page::Expense,
+                Page::Dates if self.expense_edit.is_some() => self.page = Page::Expense,
+                Page::Expense => {
+                    self.expense_edit = None;
+                    self.page = Page::Main;
+                }
                 Page::Currency => self.page = Page::Budget,
                 Page::Color | Page::Symbols => {
                     self.page = Page::Categories;
@@ -760,7 +791,9 @@ impl App {
                     return e.toast(a, "Wait for sync to finish.");
                 }
                 self.page = p;
-                self.picker = month(self.day);
+                if p == Page::Dates {
+                    self.picker = month(self.picked_day());
+                }
                 self.edit = if p == Page::Budget {
                     self.currency = self.book.currency.clone();
                     crate::i18n::decimal(format_amount(cents(self.book.budget)))
@@ -793,7 +826,10 @@ impl App {
             }
             Today(n) => return self.act(e, a, Pick(today(e)? + Duration::days(n))),
             Pick(d) => {
-                if self.page == Page::Main && self.tab == 2 {
+                if self.page == Page::Dates && self.expense_edit.is_some() {
+                    self.expense_draft()?.date = d;
+                    self.page = Page::Expense;
+                } else if self.page == Page::Main && self.tab == 2 {
                     self.date = if self.date == Some(d) { None } else { Some(d) };
                     self.folded.clear()
                 } else {
@@ -806,7 +842,10 @@ impl App {
             }
             Move(n) => return self.move_month(e, a, n),
             ClearAmount => {
-                let id = if self.page == Page::Budget {
+                let id = if self.page == Page::Expense {
+                    self.expense_draft()?.amount.clear();
+                    crate::editor::PRICE
+                } else if self.page == Page::Budget {
                     self.edit.clear();
                     EDIT
                 } else {
@@ -885,6 +924,34 @@ impl App {
                 self.undo = None;
                 self.point = None;
                 self.filters();
+            }
+            EditExpense(id) => {
+                let entry = self
+                    .book
+                    .entries
+                    .iter()
+                    .find(|x| x.id == id)
+                    .ok_or(crate::editor::STALE)?;
+                self.expense_edit = Some(crate::editor::Draft::new(entry));
+                self.page = Page::Expense;
+            }
+            EditCategory(id) => {
+                self.expense_draft()?.cat = id;
+                self.page = Page::Expense;
+            }
+            EditWallet(index) => {
+                self.expense_draft()?.details.wallet = index;
+                self.page = Page::Expense;
+            }
+            SaveExpense => {
+                let mut book = self.book.clone();
+                if let Some(index) = self.expense_draft()?.apply(&mut book)? {
+                    self.change(e, a, book)?;
+                    update = Some(index);
+                    apply = true;
+                }
+                self.expense_edit = None;
+                self.page = Page::Main;
             }
             Delete(id) => {
                 let mut b = self.book.clone();
@@ -1120,7 +1187,12 @@ impl App {
             self.dialog_actions.clear();
             self.dialog_fixed = 0;
             if apply {
-                self.present(e, a, old.1 == self.tab, Motion::Still)?;
+                self.present(
+                    e,
+                    a,
+                    old.1 == self.tab,
+                    update.map_or(Motion::Still, Motion::Updated),
+                )?;
             }
             if !cover.is_null() {
                 let ui = Ui::new(e, a, &self.theme)?;
@@ -1173,7 +1245,7 @@ impl App {
         if !ok || self.page.is_dialog() {
             return e.toast(a, &title);
         }
-        Ui::new(e, a, &self.theme)?.notice(&title, &name, None, false)
+        Ui::new(e, a, &self.theme)?.notice(&title, &name, None, false, None)
     }
     fn start_updates(&mut self, e: &Env, a: &Obj) {
         if self.page != Page::Welcome
@@ -1594,6 +1666,7 @@ impl App {
                                 &name,
                                 None,
                                 true,
+                                None,
                             )
                             .is_err()
                         {
@@ -2040,7 +2113,11 @@ fn dispatch<'l>(env: JNIEnv<'l>, a: Obj<'l>, event: Event<'l>) {
                                 let amount = find(
                                     &e,
                                     &a,
-                                    if s.page == Page::Budget { EDIT } else { AMOUNT },
+                                    match s.page {
+                                        Page::Budget => EDIT,
+                                        Page::Expense => crate::editor::PRICE,
+                                        _ => AMOUNT,
+                                    },
                                 )?;
                                 ui.tween(&amount, "alpha", &[0.38, 1.], 0, 210)?;
                             }

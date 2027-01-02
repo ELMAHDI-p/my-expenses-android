@@ -27,6 +27,7 @@ impl Ui<'_, '_> {
         detail: &str,
         amount: Option<&str>,
         pending: bool,
+        edit_id: Option<&str>,
     ) -> Result {
         let e = self.e;
         let a = self.a;
@@ -79,7 +80,7 @@ impl Ui<'_, '_> {
         self.pad(&sub, 1, 1)?;
         self.rise(&sub, 6, 50, 300)?;
         if let Some(value) = amount {
-            let price = if self.width < 355 || value.chars().count() > 12 {
+            let price = if self.width < 380 || value.chars().count() > 10 {
                 self.label(&copy, value, 16, mint, true, FILL)?
             } else {
                 self.label(&row, value, 17, mint, true, WRAP)?
@@ -87,6 +88,10 @@ impl Ui<'_, '_> {
             for prop in ["scaleX", "scaleY"] {
                 self.tween(&price, prop, &[0.84, 1.055, 1.], 80, 340)?;
             }
+        }
+        if let Some(id) = edit_id {
+            let pen = self.edit_button(&row, id, crate::i18n::tr("Edit expense"))?;
+            self.tween(&pen, "rotation", &[-12., 5., 0.], 150, 330)?;
         }
         if !pending {
             self.space(&card, 6)?;
